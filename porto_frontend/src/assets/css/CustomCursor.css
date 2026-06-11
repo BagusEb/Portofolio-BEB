@@ -1,0 +1,6 @@
+/* Hide default cursor on desktop devices with fine pointer */
+@media (pointer: fine) {
+  body, body *, html {
+    cursor: none !important;
+  }
+}
