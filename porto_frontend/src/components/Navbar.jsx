@@ -75,8 +75,8 @@ const Navbar = () => {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Sembunyikan navbar saat berada di halaman detail experience
-  if (location.pathname.includes('/experience/')) {
+  // Sembunyikan navbar saat berada di halaman detail experience atau project
+  if (location.pathname.includes('/experience/') || location.pathname.includes('/project/')) {
     return null;
   }
 

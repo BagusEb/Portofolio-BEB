@@ -2,11 +2,14 @@ from django.db import models
 
 class Project(models.Model):
     title = models.CharField(max_length=200)
+    summary = models.TextField(help_text="Ringkasan singkat untuk Card di halaman depan", blank=True, null=True)
     description = models.TextField()
-    tech_stack = models.CharField(max_length=200, help_text="Contoh: Django, React, Raspberry Pi")
+    software_stack = models.CharField(max_length=200, blank=True, null=True, help_text="Contoh: Django, React, dll")
+    hardware_stack = models.CharField(max_length=200, blank=True, null=True, help_text="Contoh: Raspberry Pi, ESP32, dll")
     image_url = models.URLField(blank=True, null=True, help_text="Link gambar preview proyek")
     github_link = models.URLField(blank=True, null=True)
-    doc_link = models.URLField(blank=True, null=True, help_text="Link menuju dokumen, live demo, atau presentasi")
+    doc_link = models.URLField(blank=True, null=True, help_text="Link menuju dokumen atau presentasi")
+    demo_link = models.URLField(blank=True, null=True, help_text="Link menuju live demo proyek")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

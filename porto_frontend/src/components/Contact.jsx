@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import ScrollReveal from './ScrollReveal';
 
+// Cahaya biru mengikuti kursor / jari di dalam kartu
+const handlePointerMove = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+};
+
+const labelClass = 'block mb-2 ml-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-500';
+const inputClass = 'w-full rounded-2xl border border-gray-200 bg-white px-5 py-4 text-base text-[#0a0a0a] placeholder-gray-400 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10';
+
 const Contact = ({ profile }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -40,40 +50,32 @@ const Contact = ({ profile }) => {
   };
 
   return (
-    <section id="contact" className="w-full max-w-7xl mx-auto px-6 md:px-12 py-24 scroll-mt-20 relative">
-      
-      {/* 
-        Monochrome Ambient Glow:
-        Menggunakan warna putih murni dengan blur tingkat tinggi.
-        Ini menonjolkan efek "kaca" tanpa memasukkan warna biru/ungu.
-      */}
-      <div className="absolute top-1/2 left-10 w-[300px] h-[300px] bg-white/60 rounded-full blur-[100px] -translate-y-1/2 pointer-events-none"></div>
-      <div className="absolute bottom-0 right-10 w-[350px] h-[350px] bg-white/40 rounded-full blur-[100px] pointer-events-none"></div>
+    <section id="contact" className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-16 scroll-mt-20 font-['Sora',sans-serif]">
+      <div
+        onPointerMove={handlePointerMove}
+        className="group/card relative overflow-hidden rounded-3xl md:rounded-[2.5rem] border border-white bg-white/80 shadow-[0_30px_70px_rgba(10,10,10,0.08)] p-6 sm:p-10 lg:p-16 flex flex-col lg:flex-row gap-10 lg:gap-20"
+      >
+        <div className="pointer-events-none absolute inset-0 opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 bg-[radial-gradient(420px_circle_at_var(--mx)_var(--my),rgba(37,99,235,0.10),transparent_70%)]" />
+        <span className="absolute top-0 left-0 w-14 h-14 rounded-tl-3xl md:rounded-tl-[2.5rem] border-t-[3px] border-l-[3px] border-blue-600" />
 
-      {/* 
-        Ultra-Premium Glass Card:
-        Meniru properti CSS dari Navbar-mu (background transparan, blur tinggi, border tipis putih).
-      */}
-      <div className="relative overflow-hidden bg-white/10 backdrop-blur-[28px] backdrop-saturate-[180%] border border-white/30 shadow-[0_12px_40px_rgba(0,0,0,0.04)] rounded-[2.5rem] p-8 md:p-14 lg:p-20 flex flex-col lg:flex-row gap-16 lg:gap-24">
-        
         {/* =========================================
             LEFT COLUMN: Greeting & Info
             ========================================= */}
         <ScrollReveal className="w-full lg:w-5/12 flex flex-col justify-center relative z-10">
           
-          <div className="flex items-center gap-4 mb-8">
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-[#0a0a0a]/50">
+          <div className="flex items-center gap-3 mb-5">
+            <span className="w-9 h-[2px] bg-blue-600" />
+            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-600">
               Get in Touch
             </span>
-            <div className="h-[1.5px] flex-1 bg-[#0a0a0a]/10"></div>
           </div>
 
-          <h3 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#0a0a0a] tracking-tight leading-[1.1] mb-8">
-            Let's Build <br/>
-            Something Great<span className="text-[#0a0a0a]">.</span>
-          </h3>
-          
-          <p className="text-[#0a0a0a]/60 mb-12 text-lg leading-relaxed font-medium">
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#0a0a0a] tracking-tighter leading-[1.1] mb-6">
+            Let's Build <br />
+            Something Great<span className="text-blue-600">.</span>
+          </h2>
+
+          <p className="text-gray-600 text-base md:text-lg leading-relaxed">
             I'm currently looking for new opportunities. Whether you have a question, a project idea, or just want to say hi, fill out the form and I'll get back to you.
           </p>
         </ScrollReveal>
@@ -87,7 +89,7 @@ const Contact = ({ profile }) => {
             
             {/* Name Input */}
             <div>
-              <label htmlFor="name" className="block text-[10.5px] font-bold uppercase tracking-[0.13em] text-[#0a0a0a]/50 mb-2 ml-1">
+              <label htmlFor="name" className={labelClass}>
                 Name
               </label>
               <input 
@@ -98,13 +100,13 @@ const Contact = ({ profile }) => {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="John Doe"
-                className="w-full bg-white/20 backdrop-blur-md border border-white/40 rounded-2xl px-6 py-4 text-[#0a0a0a] placeholder-[#0a0a0a]/30 focus:outline-none focus:bg-white/40 focus:border-[#0a0a0a] transition-all"
+                className={inputClass}
               />
             </div>
             
             {/* Email Input */}
             <div>
-              <label htmlFor="email" className="block text-[10.5px] font-bold uppercase tracking-[0.13em] text-[#0a0a0a]/50 mb-2 ml-1">
+              <label htmlFor="email" className={labelClass}>
                 Email
               </label>
               <input 
@@ -115,13 +117,13 @@ const Contact = ({ profile }) => {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="john@example.com"
-                className="w-full bg-white/20 backdrop-blur-md border border-white/40 rounded-2xl px-6 py-4 text-[#0a0a0a] placeholder-[#0a0a0a]/30 focus:outline-none focus:bg-white/40 focus:border-[#0a0a0a] transition-all"
+                className={inputClass}
               />
             </div>
 
             {/* Message Textarea */}
             <div>
-              <label htmlFor="message" className="block text-[10.5px] font-bold uppercase tracking-[0.13em] text-[#0a0a0a]/50 mb-2 ml-1">
+              <label htmlFor="message" className={labelClass}>
                 Message
               </label>
               <textarea 
@@ -132,7 +134,7 @@ const Contact = ({ profile }) => {
                 value={formData.message}
                 onChange={handleChange}
                 placeholder="Tell me about your project..."
-                className="w-full bg-white/20 backdrop-blur-md border border-white/40 rounded-2xl px-6 py-4 text-[#0a0a0a] placeholder-[#0a0a0a]/30 focus:outline-none focus:bg-white/40 focus:border-[#0a0a0a] transition-all resize-none"
+                className={`${inputClass} resize-none`}
               ></textarea>
             </div>
 
@@ -141,7 +143,7 @@ const Contact = ({ profile }) => {
               <button 
                 type="submit" 
                 disabled={status === 'loading' || status === 'success'}
-                className="w-full flex items-center justify-center bg-[#0a0a0a] text-white text-[10.5px] font-bold uppercase tracking-[0.1em] px-8 py-[1.125rem] rounded-full hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(10,10,10,0.18)] disabled:opacity-70 disabled:hover:translate-y-0 transition-all duration-300 group"
+                className="w-full flex items-center justify-center bg-[#0a0a0a] text-white text-xs font-semibold uppercase tracking-[0.12em] px-8 py-[1.125rem] rounded-full hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-[0_14px_32px_rgba(37,99,235,0.35)] disabled:opacity-70 disabled:hover:translate-y-0 transition-all duration-300 group"
               >
                 {status === 'loading' ? (
                   <span className="flex items-center gap-2">
@@ -167,7 +169,7 @@ const Contact = ({ profile }) => {
             
             {/* Error Message */}
             {status === 'error' && (
-              <p className="text-[#0a0a0a] text-sm font-medium text-center mt-2">
+              <p role="alert" className="text-red-600 text-sm font-medium text-center mt-2">
                 Failed to send message. Please try again.
               </p>
             )}

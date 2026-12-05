@@ -11,6 +11,7 @@ import Footer from './components/Footer';
 import ExperienceDetail from './components/ExperienceDetail';
 import CustomCursor from './components/CustomCursor';
 import Preloader from './components/Preloader';
+import SiteBackground from './components/SiteBackground';
 
 function App() {
   const [projects, setProjects] = useState([]);
@@ -62,11 +63,12 @@ function App() {
       <CustomCursor />
       {/* 
         GLOBAL THEME WRAPPER:
-        - bg-[#f5f4f1]: Mengunci warna Warm White untuk seluruh halaman.
+        - bg-[#f5f4f1]: warna Warm White untuk seluruh halaman.
         - antialiased: Membuat teks lebih tajam (sangat bagus untuk font-bold yang besar).
         - selection:bg-gray-900 selection:text-white: Saat user nge-block teks, warnanya jadi hitam elegan, bukan biru default browser.
       */}
-      <div className="min-h-screen bg-[#f5f4f1] text-gray-900 font-sans antialiased selection:bg-gray-900 selection:text-white flex flex-col scroll-smooth">
+      <div className="site-root relative isolate min-h-screen bg-[#f5f4f1] text-gray-900 font-sans antialiased selection:bg-gray-900 selection:text-white flex flex-col scroll-smooth">
+        <SiteBackground />
         <Navbar />
         
         <Routes>

@@ -1,239 +1,209 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import '../assets/css/Projects.css';
+import '../assets/css/ProjectsGrid.css';
 
-/* ─────────────────────────────────────────────
-   Projects — Editorial Luxury-Tech
-   Font    : Sora
-   BG      : Transparent (inherits #f5f4f1)
-   Theme   : Pure Monochrome (Black & White)
-───────────────────────────────────────────── */
+// Kartu miring mengikuti kursor + cahaya biru (hanya untuk mouse)
+const handlePointerMove = (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const card = e.currentTarget;
+  const rect = card.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width;
+  const y = (e.clientY - rect.top) / rect.height;
+  card.style.setProperty('--mx', `${x * 100}%`);
+  card.style.setProperty('--my', `${y * 100}%`);
+  card.style.setProperty('--rx', `${(0.5 - y) * 6}deg`);
+  card.style.setProperty('--ry', `${(x - 0.5) * 6}deg`);
+};
 
-const IconArrowDiag = () => (
-  <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
-    <path d="M1.5 9.5L9.5 1.5M9.5 1.5H3.5M9.5 1.5V7.5"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+const handlePointerLeave = (e) => {
+  e.currentTarget.style.setProperty('--rx', '0deg');
+  e.currentTarget.style.setProperty('--ry', '0deg');
+};
 
-const NoImage = () => (
-  <>
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-      strokeWidth={1} stroke="currentColor" width="26" height="26">
-      <path strokeLinecap="round" strokeLinejoin="round"
-        d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5
-           1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5
-           0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5
-           1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0
-           1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-    </svg>
-    <span>No Image</span>
-  </>
-);
-
-const ProjectCard = ({ project, localIndex, globalIndex, hoveredIndex, onEnter, onLeave, isMobile, total }) => {
-  const center = (Math.min(total, 8) - 1) / 2;
-  const offset = localIndex - center;
-  const isHovered = hoveredIndex === localIndex;
-  const imgSrc = project.images?.[0]?.image_url || project.image_url || null;
-
-  // Adjusted fan math for the larger card sizes
-  let tx = offset * 105;
-  let ty = offset * offset * 16;
-  let rot = offset * 5.5;
-  let z = Math.round(30 - Math.abs(offset) * 10);
-  let sc = 1;
-
-  if (!isMobile) {
-    if (isHovered) { sc = 1.05; ty = -60; rot = 0; z = 50; }
-    else if (hoveredIndex !== null) { tx += (localIndex - hoveredIndex) > 0 ? 80 : -80; }
-  }
-
-  const cardInner = (
-    <>
-      <div className="pj-card-corner" />
-      <div className="pj-card-img-wrap">
-        {imgSrc
-          ? <img src={imgSrc} alt={project.title} className="pj-card-img" />
-          : <div className="pj-card-no-img"><NoImage /></div>
-        }
-        <span className="pj-card-idx">{String(globalIndex + 1).padStart(2, '0')}</span>
-      </div>
-      <div className="pj-card-body">
-        <h3 className="pj-card-title">{project.title}</h3>
-        <p className="pj-card-desc">{project.description}</p>
-      </div>
-      <div className="pj-card-footer">
-        <span className="pj-card-tech">{project.tech_stack}</span>
-        <Link to={`/project/${project.id}`} className="pj-card-link" title="View Detail">
-          <IconArrowDiag />
-        </Link>
-      </div>
-    </>
-  );
-
-  if (isMobile) {
-    return (
-      <div
-        className="pj-card-mobile"
-        onMouseEnter={() => onEnter(localIndex)}
-        onMouseLeave={onLeave}
-      >
-        {cardInner}
-      </div>
-    );
-  }
+const ProjectCard = ({ project, number, order }) => {
+  const image = project.images?.[0]?.image_url || project.image_url;
 
   return (
-    <div
-      className="pj-card"
-      onMouseEnter={() => onEnter(localIndex)}
-      onMouseLeave={onLeave}
-      style={{
-        transform: `translateX(${tx}px) translateY(${ty}px) rotate(${rot}deg) scale(${sc})`,
-        zIndex: z,
-      }}
+    <Link
+      to={`/project/${project.id}`}
+      className="pg-card"
+      style={{ animationDelay: `${order * 0.08}s` }}
     >
-      {cardInner}
+      <article className="pg-card-inner" onPointerMove={handlePointerMove} onPointerLeave={handlePointerLeave}>
+        <div className="pg-media">
+          {image ? <img src={image} alt={project.title} loading="lazy" /> : <span>No Image</span>}
+          <span className="pg-number">{String(number).padStart(2, '0')}</span>
+        </div>
+
+        <div className="pg-body">
+          <h3 className="pg-card-title">{project.title}</h3>
+          <p className="pg-desc">{project.summary || project.description}</p>
+
+          <dl className="pg-stack">
+            {project.software_stack && (
+              <div><dt>SW</dt><dd>{project.software_stack}</dd></div>
+            )}
+            {project.hardware_stack && (
+              <div><dt>HW</dt><dd>{project.hardware_stack}</dd></div>
+            )}
+          </dl>
+
+          <span className="pg-more">View Details <span aria-hidden="true">↗</span></span>
+        </div>
+      </article>
+    </Link>
+  );
+};
+
+const SMOOTHNESS = 110; // ms; makin besar makin lembut (tapi makin terasa tertinggal)
+const SCROLL_LENGTH = 1.3; // makin besar, kartu bergeser makin pelan
+
+// HP: scroll ke bawah menggeser kartu ke samping, lalu halaman lanjut seperti biasa
+const HorizontalScroll = ({ header, count, children }) => {
+  const areaRef = useRef(null);
+  const trackRef = useRef(null);
+  const barRef = useRef(null);
+
+  useEffect(() => {
+    const area = areaRef.current;
+    const track = trackRef.current;
+    const sticky = track.parentElement;
+    let distance = 0;
+    let target = 0; // posisi sesuai scroll
+    let current = null; // posisi yang sedang tampil
+    let frame = 0;
+    let last = 0;
+
+    const render = () => {
+      track.style.transform = `translate3d(${-current}px, 0, 0)`;
+      barRef.current.style.transform = `scaleX(${distance ? current / distance : 1})`;
+    };
+
+    // meluncur halus menuju target; berhenti sendiri bila sudah sampai
+    const animate = (now) => {
+      const elapsed = last ? Math.min(now - last, 50) : 16;
+      last = now;
+      current += (target - current) * (1 - Math.exp(-elapsed / SMOOTHNESS));
+      if (Math.abs(target - current) < 0.5) current = target;
+      render();
+      if (current === target) {
+        frame = 0;
+        last = 0;
+      } else {
+        frame = requestAnimationFrame(animate);
+      }
+    };
+
+    const move = () => {
+      target = Math.min(Math.max(-area.getBoundingClientRect().top / SCROLL_LENGTH, 0), distance);
+      if (current === null) {
+        current = target;
+        render();
+      } else if (!frame) {
+        frame = requestAnimationFrame(animate);
+      }
+    };
+
+    const measure = () => {
+      distance = Math.max(track.scrollWidth - track.clientWidth, 0);
+      area.style.height = `${sticky.offsetHeight + distance * SCROLL_LENGTH}px`;
+      move();
+    };
+
+    const onScroll = () => move();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    observer.observe(sticky);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [count]);
+
+  return (
+    <div ref={areaRef}>
+      <div className="pg-sticky">
+        {header}
+        <div ref={trackRef} className="pg-track">{children}</div>
+        <div className="pg-progress" aria-hidden="true"><span ref={barRef} /></div>
+      </div>
     </div>
   );
 };
 
+// geser menyamping hanya di HP yang layarnya cukup tinggi
+const MOBILE = '(max-width: 639px) and (min-height: 600px)';
+
 const Projects = ({ projects = [] }) => {
-  const [hoveredIndex, setHoveredIndex] = useState(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [currentPage, setCurrentPage] = useState(0);
+  const [page, setPage] = useState(0);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE).matches);
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    setIsMobile(mq.matches);
-    const h = (e) => {
+    const query = window.matchMedia(MOBILE);
+    const update = (e) => {
       setIsMobile(e.matches);
-      setCurrentPage(0);
+      setPage(0);
     };
-    mq.addEventListener('change', h);
-    return () => mq.removeEventListener('change', h);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
   }, []);
 
-  const itemsPerPage = isMobile ? 3 : 8;
-  const totalPages = Math.ceil(projects.length / itemsPerPage);
-  const safePage = Math.min(currentPage, Math.max(0, totalPages - 1));
-  const startIndex = safePage * itemsPerPage;
-  const display = projects.slice(startIndex, startIndex + itemsPerPage);
+  const perPage = isMobile ? Math.max(projects.length, 1) : 6;
+  const totalPages = Math.ceil(projects.length / perPage);
+  const current = Math.min(page, Math.max(0, totalPages - 1));
+  const start = current * perPage;
+  const visible = projects.slice(start, start + perPage);
 
-  const handlePageChange = (newPage) => {
-    setCurrentPage(newPage);
-    const section = document.getElementById('projects');
-    if (section) {
-      // Add a slight delay to ensure render is complete before scrolling
-      setTimeout(() => {
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 50);
-    }
+  const goTo = (next) => {
+    setPage(next);
+    document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  return (
-    <>
-      <section id="projects" className="pj-section">
+  const header = (
+    <header className="pg-header">
+      <div>
+        <span className="pg-label">Projects</span>
+        <h2 className="pg-title">Featured Work<span>.</span></h2>
+      </div>
+      <p className="pg-sub">
+        A curated selection of projects that integrate hardware &amp; software into real-world solutions.
+      </p>
+    </header>
+  );
 
-        {/* Ambient orbs — changed to monochrome/white glows for premium feel */}
-        <div className="pj-orb" style={{
-          width: 480, height: 480,
-          background: 'radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 68%)',
-          top: '-120px', right: '-80px', opacity: 0.55,
-        }} />
-        <div className="pj-orb" style={{
-          width: 340, height: 340,
-          background: 'radial-gradient(circle, rgba(200,200,200,0.3) 0%, transparent 68%)',
-          bottom: '-60px', left: '-60px', opacity: 0.4,
-        }} />
-        <div className="pj-orb" style={{
-          width: 220, height: 220,
-          background: 'radial-gradient(circle, rgba(255,255,255,0.5) 0%, transparent 68%)',
-          top: '55%', left: '42%', opacity: 0.28,
-        }} />
+  const cards = visible.map((project, i) => (
+    <ProjectCard key={project.id} project={project} number={start + i + 1} order={i} />
+  ));
 
-        <div className="pj-inner">
-
-          <h2 className="pj-title">
-            Featured <span className="pj-title-accent">Projects</span>
-          </h2>
-
-          <p className="pj-sub">
-            Explore a curated selection of projects that integrate
-            hardware &amp; software into real-world solutions.
-          </p>
-
-          {/* Cards */}
-          {display.length === 0 ? (
-            <p className="pj-empty">No projects added yet.</p>
-          ) : isMobile ? (
-            <div className="pj-grid">
-              {display.map((project, i) => (
-                <ProjectCard
-                  key={project.id} project={project}
-                  localIndex={i} globalIndex={startIndex + i}
-                  hoveredIndex={hoveredIndex}
-                  onEnter={setHoveredIndex}
-                  onLeave={() => setHoveredIndex(null)}
-                  isMobile total={display.length}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="pj-fan-stage">
-              {display.map((project, i) => (
-                <ProjectCard
-                  key={project.id} project={project}
-                  localIndex={i} globalIndex={startIndex + i}
-                  hoveredIndex={hoveredIndex}
-                  onEnter={setHoveredIndex}
-                  onLeave={() => setHoveredIndex(null)}
-                  isMobile={false} total={display.length}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="pj-pagination">
-              <button 
-                className="pj-page-btn" 
-                onClick={() => handlePageChange(Math.max(0, safePage - 1))}
-                disabled={safePage === 0}
-              >
-                Prev
-              </button>
-              <div className="pj-page-dots">
-                {Array.from({ length: totalPages }).map((_, idx) => (
-                  <span 
-                    key={idx} 
-                    className={`pj-page-dot ${idx === safePage ? 'active' : ''}`}
-                    onClick={() => handlePageChange(idx)}
-                  />
-                ))}
-              </div>
-              <button 
-                className="pj-page-btn" 
-                onClick={() => handlePageChange(Math.min(totalPages - 1, safePage + 1))}
-                disabled={safePage === totalPages - 1}
-              >
-                Next
-              </button>
-            </div>
-          )}
-
-          {!isMobile && display.length > 0 && (
-            <div className="pj-hint">
-              <span className="pj-hint-line" />
-              Hover cards to view details
-              <span className="pj-hint-line" />
-            </div>
-          )}
-        </div>
+  if (isMobile && visible.length > 0) {
+    return (
+      <section id="projects" className="pg-section pg-section-slide">
+        <HorizontalScroll header={header} count={cards.length}>{cards}</HorizontalScroll>
       </section>
-    </>
+    );
+  }
+
+  return (
+    <section id="projects" className="pg-section">
+      {header}
+
+      {visible.length === 0 ? (
+        <p className="pg-empty">No projects added yet.</p>
+      ) : (
+        <div className="pg-grid">{cards}</div>
+      )}
+
+      {totalPages > 1 && (
+        <nav className="pg-pagination" aria-label="Project pages">
+          <button type="button" onClick={() => goTo(current - 1)} disabled={current === 0}>Prev</button>
+          <span>{current + 1} / {totalPages}</span>
+          <button type="button" onClick={() => goTo(current + 1)} disabled={current === totalPages - 1}>Next</button>
+        </nav>
+      )}
+    </section>
   );
 };
 

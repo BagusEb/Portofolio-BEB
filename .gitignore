@@ -1,5 +1,7 @@
 # Environments
 .env
+.env.*
+!.env.example
 venv/
 env/
 
@@ -9,8 +11,12 @@ __pycache__/
 *.pyo
 *.pyd
 db.sqlite3
+*.sqlite3
 media/
-static/
+staticfiles/
+*.log
+.pytest_cache/
+.coverage
 
 # Node / JS
 node_modules/

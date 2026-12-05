@@ -1,6 +1,9 @@
 from rest_framework import viewsets
 from django.core.mail import send_mail
 from django.conf import settings
+from rest_framework import viewsets, mixins
+from rest_framework.permissions import AllowAny
+from rest_framework.throttling import AnonRateThrottle
 import threading
 
 # Local imports
@@ -14,9 +17,8 @@ from .serializers import (
 )
 
 
-class ProjectViewSet(viewsets.ModelViewSet):
-    # Order by the most recently created project
-    queryset = Project.objects.all().order_by('-created_at')
+class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Project.objects.all()
     serializer_class = ProjectSerializer
 
 
@@ -35,10 +37,14 @@ class ProfileViewSet(viewsets.ModelViewSet):
     queryset = Profile.objects.all()
     serializer_class = ProfileSerializer
 
+class MessageThrottle(AnonRateThrottle):
+    rate = '5/hour'
 
-class ContactMessageViewSet(viewsets.ModelViewSet):
+class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     queryset = ContactMessage.objects.all()
     serializer_class = ContactMessageSerializer
+    permission_classes = [AllowAny]
+    throttle_classes = [MessageThrottle]
 
     # Override the default save behavior to include email notification
     def perform_create(self, serializer):

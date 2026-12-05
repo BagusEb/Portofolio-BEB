@@ -7,7 +7,7 @@ router.register(r'projects', ProjectViewSet)
 # --- TAMBAHKAN KODE DI BAWAH INI ---
 router.register(r'experiences', ExperienceViewSet)
 router.register(r'skills', SkillViewSet)
-router.register(r'profiles', ProfileViewSet) # Tambahkan baris ini
+router.register(r'profiles', ProfileViewSet)
 router.register(r'messages', ContactMessageViewSet)
 
 urlpatterns = [
