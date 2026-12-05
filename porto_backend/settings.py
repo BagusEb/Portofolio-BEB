@@ -1,8 +1,9 @@
 """
-Django settings for porto_backend project.
+Django settings for the porto_backend project.
 
-Semua nilai sensitif dibaca dari environment variable (file .env di lokal,
-dashboard hosting di produksi). Jangan tulis rahasia langsung di file ini.
+All sensitive values are read from environment variables (a local .env file
+in development, the hosting dashboard in production). Never hardcode secrets
+in this file.
 """
 
 import os
@@ -13,12 +14,13 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Tanpa override=True: environment variable dari hosting tidak tertimpa file .env
+# No override=True, so variables set by the hosting platform are not
+# overwritten by the local .env file.
 load_dotenv(BASE_DIR / '.env')
 
 
 def env_list(name, default=''):
-    """Baca env var berisi daftar dipisah koma menjadi list."""
+    """Parse a comma-separated environment variable into a list."""
     return [v.strip() for v in os.environ.get(name, default).split(',') if v.strip()]
 
 
@@ -29,8 +31,8 @@ def env_list(name, default=''):
 SECRET_KEY = os.environ['SECRET_KEY']
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-# Contoh: ALLOWED_HOSTS=api.domainmu.com,namaapp.onrender.com
-# Di lokal (DEBUG=True) otomatis boleh localhost.
+# Example: ALLOWED_HOSTS=api.yourdomain.com,yourapp.onrender.com
+# Localhost is allowed automatically when DEBUG=True.
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
 if DEBUG:
     ALLOWED_HOSTS += ['localhost', '127.0.0.1']
@@ -48,16 +50,18 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    # Third-party
     'rest_framework',
     'corsheaders',
 
+    # Local
     'portofolioBEB',
 ]
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # Must come right after SecurityMiddleware
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -90,25 +94,26 @@ WSGI_APPLICATION = 'porto_backend.wsgi.application'
 # Database (Supabase Postgres)
 # ---------------------------------------------------------------------------
 
+# Falls back to a local SQLite file when DATABASE_URL is not set.
 DATABASE_URL = os.environ.get('DATABASE_URL', f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
 IS_POSTGRES = DATABASE_URL.startswith(('postgres://', 'postgresql://'))
 
-# Supabase transaction pooler (port 6543) tidak cocok dengan koneksi persisten
-# maupun server-side cursors, jadi dimatikan otomatis.
+# The Supabase transaction pooler (port 6543) does not support persistent
+# connections or server-side cursors, so both are disabled automatically.
 USING_TX_POOLER = IS_POSTGRES and ':6543' in DATABASE_URL
 
 DATABASES = {
     'default': dj_database_url.parse(
         DATABASE_URL,
         conn_max_age=0 if USING_TX_POOLER else 600,
-        ssl_require=IS_POSTGRES,  # Supabase mewajibkan SSL
+        ssl_require=IS_POSTGRES,  # Supabase requires SSL
     ),
 }
 
 if USING_TX_POOLER:
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 
-# Database lokal bersifat opsional (hanya terdaftar kalau variabelnya ada)
+# Optional secondary database, registered only when the variable is set.
 if os.environ.get('LOCAL_DATABASE_URL'):
     DATABASES['local'] = dj_database_url.parse(
         os.environ['LOCAL_DATABASE_URL'],
@@ -139,11 +144,11 @@ USE_TZ = True
 
 
 # ---------------------------------------------------------------------------
-# Static & media files
+# Static and media files
 # ---------------------------------------------------------------------------
 
 STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # Output directory of collectstatic
 
 STORAGES = {
     'default': {
@@ -161,16 +166,17 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # ---------------------------------------------------------------------------
-# CORS & CSRF
+# CORS and CSRF
 # ---------------------------------------------------------------------------
 
-# Contoh produksi: CORS_ALLOWED_ORIGINS=https://portofolio-kamu.vercel.app
+# Production example: CORS_ALLOWED_ORIGINS=https://your-portfolio.vercel.app
 CORS_ALLOWED_ORIGINS = env_list(
     'CORS_ALLOWED_ORIGINS',
     'http://localhost:5173,http://127.0.0.1:5173',
 )
 
-# Contoh produksi: CSRF_TRUSTED_ORIGINS=https://api.domainmu.com,https://portofolio-kamu.vercel.app
+# Production example:
+# CSRF_TRUSTED_ORIGINS=https://api.yourdomain.com,https://your-portfolio.vercel.app
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 
@@ -183,7 +189,7 @@ EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')  # Gmail App Password
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')  # Use a Gmail App Password
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
 
@@ -195,16 +201,17 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ],
-    # Batasi request untuk mencegah spam (misalnya di form kontak)
+    # Rate limiting to reduce spam and abuse (e.g. on the contact form).
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',
     ],
     'DEFAULT_THROTTLE_RATES': {
         'anon': '100/hour',
+        'contact': '5/hour',  # Used via throttle_scope on the contact viewset
     },
 }
 
-# Matikan browsable API di produksi, hanya JSON
+# Disable the browsable API in production and serve JSON only.
 if not DEBUG:
     REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES'] = [
         'rest_framework.renderers.JSONRenderer',
@@ -212,16 +219,17 @@ if not DEBUG:
 
 
 # ---------------------------------------------------------------------------
-# Security (aktif hanya di produksi)
+# Security (production only)
 # ---------------------------------------------------------------------------
 
 if not DEBUG:
-    # Hosting seperti Render/Railway memakai proxy; tanpa ini terjadi redirect loop
+    # Hosts such as Render and Railway sit behind a proxy; without this
+    # header setting, SSL redirects can loop forever.
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_SECONDS = 31536000  # 1 year
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
