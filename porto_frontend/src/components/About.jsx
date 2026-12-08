@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import ScrollReveal from './ScrollReveal';
-import puLogo from '../assets/img/President-university.png';
+import puLogo from '../assets/img/President-University.png';
 import '../assets/css/About.css';
 
 /*
