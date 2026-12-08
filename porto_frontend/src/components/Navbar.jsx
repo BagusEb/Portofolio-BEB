@@ -9,6 +9,10 @@ const IDLE_MS = 2500;
 /* Lama kucing berjalan saat pindah menu (ms) — samakan dengan transisi `left` di CSS */
 const WALK_MS = 780;
 
+/* Lama menu yang diketuk "dikunci" saat halaman menggulir ke sana (ms),
+   supaya section yang dilewati di tengah jalan tidak menyala bergantian */
+const LOCK_MS = 1600;
+
 /* ── Icons (inline SVG, tanpa dependency tambahan) ── */
 const iconProps = {
   width: 22,
@@ -195,6 +199,8 @@ const Navbar = () => {
   const linkRefs = useRef({});
   const foldTimer = useRef(null);
   const moveTimer = useRef(null);
+  const lockRef = useRef(null); // id menu yang baru diketuk (sedang digulir ke sana)
+  const lockTimer = useRef(null);
   const firstMove = useRef(true);
   const measuredOnce = useRef(false);
   const prevIdx = useRef(0);
@@ -230,23 +236,58 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  /* Section aktif via IntersectionObserver */
+  /* Section aktif via IntersectionObserver.
+     Satu "garis pengamat" tipis di sekitar tengah layar: section mana pun yang
+     melewatinya jadi aktif, berapa pun tingginya. (Sebelumnya memakai threshold
+     persentase, yang tidak pernah tercapai oleh section yang lebih tinggi dari
+     layar, misalnya Experience di HP.) */
   useEffect(() => {
-    const observers = NAV_ITEMS.map(({ id }) => {
-      const el = document.getElementById(id);
-      if (!el) return null;
-      const obs = new IntersectionObserver(
-        ([entry]) => {
+    const seen = new Set();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
           const atBottom =
             window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-          if (entry.isIntersecting && window.scrollY >= 50 && !atBottom) setActive(id);
-        },
-        { threshold: 0.35 }
-      );
-      obs.observe(el);
-      return obs;
-    });
-    return () => observers.forEach((o) => o?.disconnect());
+          if (window.scrollY < 50 || atBottom) return; // dipegang handler scroll di atas
+
+          const id = entry.target.id;
+          if (lockRef.current) {
+            if (id !== lockRef.current) return; // abaikan section yang hanya dilewati
+            lockRef.current = null;
+          }
+          setActive(id);
+        });
+      },
+      { rootMargin: '-45% 0px -53% 0px', threshold: 0 }
+    );
+
+    // Section yang baru muncul belakangan (data dari API) tetap ikut diamati
+    const attach = () => {
+      NAV_ITEMS.forEach(({ id }) => {
+        const el = document.getElementById(id);
+        if (el && !seen.has(el)) {
+          seen.add(el);
+          observer.observe(el);
+        }
+      });
+      return seen.size === NAV_ITEMS.length;
+    };
+
+    let tries = 0;
+    let retry;
+    if (!attach()) {
+      retry = setInterval(() => {
+        tries += 1;
+        if (attach() || tries > 10) clearInterval(retry);
+      }, 500);
+    }
+
+    return () => {
+      clearInterval(retry);
+      observer.disconnect();
+    };
   }, [location.pathname]);
 
   /* Kucing berjalan selama pindah menu, lalu duduk lagi */
@@ -260,7 +301,13 @@ const Navbar = () => {
     moveTimer.current = setTimeout(() => setMoving(false), WALK_MS);
   }, [active]);
 
-  useEffect(() => () => clearTimeout(moveTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(moveTimer.current);
+      clearTimeout(lockTimer.current);
+    },
+    []
+  );
 
   /* Posisi kucing di navbar desktop (pusat menu aktif, relatif ke navbar) */
   const measure = useCallback(() => {
@@ -297,6 +344,13 @@ const Navbar = () => {
 
   const goTo = (e, id) => {
     e.preventDefault();
+    // kunci menu tujuan selama halaman menggulir, lalu lepas otomatis
+    lockRef.current = id;
+    clearTimeout(lockTimer.current);
+    lockTimer.current = setTimeout(() => {
+      lockRef.current = null;
+    }, LOCK_MS);
+
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
     setActive(id);
   };
