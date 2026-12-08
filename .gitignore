@@ -1,28 +1,20 @@
-# Environments
+# Environments (kunci Supabase jangan sampai ter-commit)
 .env
 .env.*
 !.env.example
-venv/
-env/
-
-# Python / Django
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-db.sqlite3
-*.sqlite3
-media/
-staticfiles/
-*.log
-.pytest_cache/
-.coverage
 
 # Node / JS
 node_modules/
 dist/
 build/
+
+# Log
+*.log
+npm-debug.log*
+
+# OS
 .DS_Store
+Thumbs.db
 
 # IDEs
 .vscode/
