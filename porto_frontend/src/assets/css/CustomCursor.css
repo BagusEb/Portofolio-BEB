@@ -1,6 +1,93 @@
-/* Hide default cursor on desktop devices with fine pointer */
-@media (pointer: fine) {
-  body, body *, html {
-    cursor: none !important;
-  }
+/* ═══════════════════════════════════════════
+   CustomCursor — Portfolio Bagas
+   Pola sama dengan Experience.css: variabel di scope komponen,
+   tema terang sebagai default, override di [data-theme='dark']
+   ═══════════════════════════════════════════ */
+
+.cur-dot,
+.cur-ring {
+  /* tema terang */
+  --cur-ink: #171717;
+  --cur-lens-bg: rgba(255, 255, 255, 0.1);
+  --cur-lens-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: none; /* mobile / layar sentuh: disembunyikan */
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+
+/* tema gelap */
+[data-theme='dark'] .cur-dot,
+[data-theme='dark'] .cur-ring {
+  --cur-ink: #f5f4f1;
+  --cur-lens-bg: rgba(255, 255, 255, 0.06);
+  --cur-lens-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* ≥768px: kursor tampil (setara `hidden md:flex`) */
+@media (min-width: 768px) {
+  .cur-dot,
+  .cur-ring { display: flex; }
+}
+
+.cur-dot { z-index: 9999; }
+.cur-ring { z-index: 9998; }
+
+.cur-dot.is-hidden,
+.cur-ring.is-hidden { opacity: 0; }
+
+/* ── Titik ── */
+.cur-dot-inner {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--cur-ink);
+  transform: scale(1);
+  opacity: 1;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+.cur-dot.is-hovered .cur-dot-inner {
+  transform: scale(0);
+  opacity: 0;
+}
+
+/* ── Cincin pengikut ── */
+.cur-ring-inner {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--cur-ink);
+  border-radius: 50%;
+  background-color: transparent;
+  box-shadow: none;
+  transform: scale(1);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* hover: efek lensa (invert bekerja otomatis di kedua tema) */
+.cur-ring.is-hovered .cur-ring-inner {
+  transform: scale(2.5);
+  border-color: transparent;
+  background-color: var(--cur-lens-bg);
+  box-shadow: var(--cur-lens-shadow);
+  -webkit-backdrop-filter: invert(1);
+  backdrop-filter: invert(1);
+}
+
+/* klik: harus setelah aturan hover agar menang */
+.cur-ring.is-clicked .cur-ring-inner {
+  transform: scale(0.8);
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .cur-dot,
+  .cur-ring,
+  .cur-dot-inner,
+  .cur-ring-inner { transition: none; }
 }

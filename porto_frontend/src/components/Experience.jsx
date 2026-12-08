@@ -1,6 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ScrollReveal from './ScrollReveal';
+import '../assets/css/Experience.css';
+
+/*
+ * Experience — Portfolio Bagas
+ * Semua gaya ada di Experience.css (tanpa Tailwind), dengan tema terang & gelap
+ * yang sama seperti Home: variabel warna di .ex-section + [data-theme='dark'].
+ */
 
 // Helper to format date to "Mon YYYY" (e.g., "Sep 2025")
 const formatDate = (dateString) => {
@@ -10,28 +17,78 @@ const formatDate = (dateString) => {
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 };
 
-// Cahaya biru mengikuti kursor / jari di dalam kartu
+// Cahaya mengikuti kursor / jari di dalam kartu
 const handlePointerMove = (e) => {
   const rect = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
   e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
 };
 
-// Garis timeline terisi mengikuti posisi scroll
+// Logo perusahaan — mengikuti bentuk gambar aslinya (tanpa kotak), tampil di samping Role.
+// Jika link kosong / rusak, tidak ditampilkan sama sekali.
+const CompanyLogo = ({ src, name }) => {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) return null;
+
+  return (
+    <img
+      src={src}
+      alt={`${name} logo`}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="ex-logo"
+    />
+  );
+};
+
+// Jejak kaki kucing — menyala satu per satu mengikuti posisi scroll
+const PAW_GAP = 46; // jarak antar jejak (px)
+
+const Paw = ({ lit, current, index }) => (
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    style={{
+      transform: `rotate(${180 + (index % 2 ? 14 : -14)}deg) scale(${lit ? 1 : 0.55})`,
+    }}
+    className={`ex-paw${lit ? ' is-lit' : ''}${current ? ' is-current' : ''}`}
+    fill="currentColor"
+  >
+    <ellipse cx="12" cy="16.2" rx="5.6" ry="4.6" />
+    <ellipse cx="4.6" cy="10.4" rx="2.3" ry="3" transform="rotate(-18 4.6 10.4)" />
+    <ellipse cx="9.2" cy="5.6" rx="2.3" ry="3.1" transform="rotate(-6 9.2 5.6)" />
+    <ellipse cx="14.8" cy="5.6" rx="2.3" ry="3.1" transform="rotate(6 14.8 5.6)" />
+    <ellipse cx="19.4" cy="10.4" rx="2.3" ry="3" transform="rotate(18 19.4 10.4)" />
+  </svg>
+);
+
+// Jejak kaki kucing berjalan turun mengikuti scroll
 const Timeline = ({ children }) => {
   const wrapRef = useRef(null);
-  const fillRef = useRef(null);
+  const [count, setCount] = useState(0); // jumlah jejak yang ada
+  const [lit, setLit] = useState(0); // jumlah jejak yang menyala
 
   useEffect(() => {
     const update = () => {
+      if (!wrapRef.current) return;
       const rect = wrapRef.current.getBoundingClientRect();
-      const progress = (window.innerHeight * 0.65 - rect.top) / rect.height;
-      fillRef.current.style.height = `${Math.min(Math.max(progress, 0), 1) * 100}%`;
+      const total = Math.max(Math.floor(rect.height / PAW_GAP), 1);
+      const reached = Math.min(Math.max(window.innerHeight * 0.65 - rect.top, 0), rect.height);
+      setCount((c) => (c === total ? c : total));
+      const n = Math.min(Math.floor(reached / PAW_GAP), total);
+      setLit((l) => (l === n ? l : n));
     };
     const observer = new ResizeObserver(update);
     observer.observe(wrapRef.current);
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
+    update();
     return () => {
       observer.disconnect();
       window.removeEventListener('scroll', update);
@@ -40,71 +97,97 @@ const Timeline = ({ children }) => {
   }, []);
 
   return (
-    <div ref={wrapRef} className="relative pl-8 md:pl-12">
-      <div className="absolute left-[7px] top-0 bottom-0 w-[2px] bg-blue-600/15">
-        <div ref={fillRef} className="w-full bg-blue-600" />
+    <div ref={wrapRef} className="ex-timeline">
+      {/* Jejak kaki (tengah garis = tengah titik timeline) */}
+      <div className="ex-paws" aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+          <span
+            key={i}
+            className="ex-paw-slot"
+            style={{ top: i * PAW_GAP + 8, left: i % 2 ? 5 : -3 }}
+          >
+            <Paw index={i} lit={i < lit} current={i === lit - 1} />
+          </span>
+        ))}
       </div>
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="ex-items">{children}</div>
     </div>
   );
 };
 
+// Skeleton saat data belum datang (experiences = null / undefined)
+const ExperienceSkeleton = () => (
+  <div className="ex-sk-list" aria-hidden="true">
+    {[1, 2].map((i) => (
+      <div key={i} className="ex-sk-card">
+        <div className="ex-sk ex-sk-pill" />
+        <div className="ex-sk ex-sk-title" />
+        <div className="ex-sk ex-sk-company" />
+        <div className="ex-sk-lines">
+          <div className="ex-sk ex-sk-line" />
+          <div className="ex-sk ex-sk-line ex-sk-line-short" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 const Experience = ({ experiences }) => {
+  const isLoading = experiences === null || experiences === undefined;
+
   return (
-    <section id="experience" className="w-full px-6 md:px-12 py-16 scroll-mt-20 font-['Sora',sans-serif]">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-10 md:gap-16">
+    <section id="experience" className="ex-section">
+      <div className="ex-inner">
 
         {/* Judul (sticky di laptop) */}
-        <div className="w-full md:w-1/3 md:sticky md:top-32 md:self-start">
+        <div className="ex-head">
           <ScrollReveal>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-9 h-[2px] bg-blue-600" />
-              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-600">
-                Experience
-              </span>
+            <div className="ex-label-row">
+              <span className="ex-label-line" />
+              <span className="ex-label">Experience</span>
             </div>
-            <h2 className="text-4xl md:text-6xl font-extrabold text-[#0a0a0a] tracking-tighter">
-              Career Path<span className="text-blue-600">.</span>
+            <h2 className="ex-title">
+              Career Path<span>.</span>
             </h2>
           </ScrollReveal>
         </div>
 
         {/* Daftar pengalaman */}
-        <div className="w-full md:w-2/3">
-          {experiences && experiences.length > 0 ? (
+        <div className="ex-list">
+          {isLoading ? (
+            <ExperienceSkeleton />
+          ) : experiences.length > 0 ? (
             <Timeline>
               {experiences.map((exp, index) => (
                 <ScrollReveal key={exp.id} delay={0.1 * index}>
-                  <div className="relative">
+                  <div className="ex-item">
                     {/* Titik timeline: hijau berdenyut bila masih berjalan */}
-                    <span
-                      className={`absolute -left-8 md:-left-12 top-10 w-4 h-4 rounded-full border-4 border-[#f5f4f1] ${
-                        exp.end_date ? 'bg-blue-600' : 'bg-green-600 animate-pulse'
-                      }`}
-                    />
+                    <span className={`ex-dot ${exp.end_date ? 'is-done' : 'is-live'}`} />
 
-                    <article
-                      onPointerMove={handlePointerMove}
-                      className="group relative overflow-hidden rounded-3xl bg-white/80 border border-white p-7 md:p-9 shadow-[0_20px_50px_rgba(10,10,10,0.07)] transition duration-300 hover:-translate-y-1 hover:border-blue-200"
-                    >
-                      <div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(320px_circle_at_var(--mx)_var(--my),rgba(37,99,235,0.12),transparent_70%)]" />
-                      <span className="absolute top-0 left-0 w-11 h-11 rounded-tl-3xl border-t-[3px] border-l-[3px] border-blue-600" />
+                    <article onPointerMove={handlePointerMove} className="ex-card">
+                      <div className="ex-spot" />
+                      <span className="ex-corner" />
 
-                      <div className="relative">
-                        <span className="inline-block mb-4 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-700">
+                      <div className="ex-card-body">
+                        {/* Tanggal */}
+                        <span className="ex-date">
                           {formatDate(exp.start_date)} &mdash; {exp.end_date ? formatDate(exp.end_date) : 'Present'}
                         </span>
-                        <h3 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#0a0a0a]">
-                          {exp.role}
-                        </h3>
-                        <p className="mt-1 font-semibold text-blue-600">{exp.company}</p>
-                        <p className="mt-4 leading-[1.8] text-gray-600">
+
+                        {/* Logo di samping Role & perusahaan */}
+                        <div className="ex-role-row">
+                          <CompanyLogo src={exp.logo_url} name={exp.company} />
+                          <div className="ex-role-text">
+                            <h3 className="ex-role">{exp.role}</h3>
+                            <p className="ex-company">{exp.company}</p>
+                          </div>
+                        </div>
+
+                        <p className="ex-summary">
                           {exp.summary || 'Click detail to view the complete job description for this role.'}
                         </p>
-                        <Link
-                          to={`/experience/${exp.id}`}
-                          className="mt-6 inline-flex items-center gap-3 rounded-full bg-[#0a0a0a] px-6 py-3 text-xs font-semibold text-white transition-colors hover:bg-blue-600"
-                        >
+
+                        <Link to={`/experience/${exp.id}`} className="ex-btn">
                           View Details <span aria-hidden="true">↗</span>
                         </Link>
                       </div>
@@ -114,9 +197,7 @@ const Experience = ({ experiences }) => {
               ))}
             </Timeline>
           ) : (
-            <p className="py-10 text-sm font-bold uppercase tracking-widest text-gray-400">
-              No experience data available yet.
-            </p>
+            <p className="ex-empty">No experience data available yet.</p>
           )}
         </div>
       </div>

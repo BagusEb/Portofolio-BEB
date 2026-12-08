@@ -29,6 +29,7 @@ class Experience(models.Model):
     company = models.CharField(max_length=100)
     start_date = models.CharField(max_length=50)
     end_date = models.CharField(max_length=50, blank=True, null=True)
+    logo_url = models.URLField(max_length=500, blank=True, default='')
     
     # --- TAMBAHKAN BARIS INI UNTUK SHORT DESCRIPTION ---
     summary = models.TextField(help_text="Ringkasan singkat untuk Card di halaman depan", blank=True, null=True)

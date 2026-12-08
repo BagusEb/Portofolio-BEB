@@ -1,0 +1,289 @@
+/* ═══════════════════════════════════════════
+   Contact — Portfolio Bagas
+   Palet: abu-abu (aksen) · #0a0a0a · #f5f4f1 — tema terang & gelap
+   (pola variabel sama dengan Home.css)
+   ═══════════════════════════════════════════ */
+
+.ct-section {
+  /* tema terang */
+  --ct-accent: #6b7280;
+  --ct-ink: #0a0a0a;
+  --ct-on-ink: #ffffff;
+  --ct-muted: rgba(10, 10, 10, 0.62);
+  --ct-card: rgba(255, 255, 255, 0.92);
+  --ct-card-border: #ffffff;
+  --ct-shadow: rgba(10, 10, 10, 0.08);
+  --ct-spot: rgba(107, 114, 128, 0.12);
+  --ct-input-bg: #ffffff;
+  --ct-input-border: #e5e7eb;
+  --ct-placeholder: #9ca3af;
+  --ct-ring: rgba(107, 114, 128, 0.18);
+  --ct-btn-shadow: rgba(107, 114, 128, 0.35);
+  --ct-error: #dc2626;
+
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem;
+  scroll-margin-top: 5rem;
+  color: var(--ct-ink);
+  font-family: 'Sora', system-ui, sans-serif;
+  box-sizing: border-box;
+}
+
+/* tema gelap */
+[data-theme='dark'] .ct-section {
+  --ct-accent: #9ca3af;
+  --ct-ink: #f5f4f1;
+  --ct-on-ink: #0a0a0a;
+  --ct-muted: rgba(245, 244, 241, 0.62);
+  --ct-card: rgba(18, 18, 20, 0.78);
+  --ct-card-border: rgba(255, 255, 255, 0.1);
+  --ct-shadow: rgba(0, 0, 0, 0.6);
+  --ct-spot: rgba(156, 163, 175, 0.12);
+  --ct-input-bg: rgba(255, 255, 255, 0.05);
+  --ct-input-border: rgba(255, 255, 255, 0.14);
+  --ct-placeholder: rgba(245, 244, 241, 0.4);
+  --ct-ring: rgba(156, 163, 175, 0.22);
+  --ct-btn-shadow: rgba(156, 163, 175, 0.3);
+  --ct-error: #f87171;
+
+  color-scheme: dark; /* input, scrollbar & autofill ikut gelap */
+}
+
+.ct-section *,
+.ct-section *::before,
+.ct-section *::after {
+  box-sizing: border-box;
+}
+
+/* ── Kartu ── */
+.ct-card {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.25rem;
+  overflow: hidden;
+  background: var(--ct-card);
+  border: 1px solid var(--ct-card-border);
+  border-radius: 1rem;
+  box-shadow: 0 20px 50px var(--ct-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Cahaya mengikuti kursor */
+.ct-spot {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(360px circle at var(--mx) var(--my), var(--ct-spot), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.ct-card:hover .ct-spot { opacity: 1; }
+
+.ct-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-top: 3px solid var(--ct-accent);
+  border-left: 3px solid var(--ct-accent);
+  border-top-left-radius: 1rem;
+}
+
+/* ── Kolom kiri ── */
+.ct-left,
+.ct-right {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+}
+.ct-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ct-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+}
+.ct-label-line {
+  flex: none;
+  width: 1.75rem;
+  height: 2px;
+  background: var(--ct-accent);
+}
+.ct-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ct-accent);
+}
+
+.ct-title {
+  margin: 0 0 1rem;
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  color: var(--ct-ink);
+}
+.ct-title span { color: var(--ct-accent); }
+
+.ct-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: var(--ct-muted);
+}
+
+/* ── Form ── */
+.ct-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ct-field-label {
+  display: block;
+  margin: 0 0 0.375rem 0.25rem;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ct-muted);
+}
+
+.ct-input {
+  display: block;
+  width: 100%;
+  padding: 0.625rem 1rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ct-ink);
+  background: var(--ct-input-bg);
+  border: 1px solid var(--ct-input-border);
+  border-radius: 0.75rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ct-input::placeholder { color: var(--ct-placeholder); }
+.ct-input:focus {
+  border-color: var(--ct-accent);
+  box-shadow: 0 0 0 4px var(--ct-ring);
+}
+.ct-textarea { resize: none; }
+
+.ct-submit-wrap { padding-top: 0.25rem; }
+
+.ct-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ct-on-ink);
+  background: var(--ct-ink);
+  border: 0;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.ct-submit:hover:not(:disabled) {
+  background: var(--ct-accent);
+  box-shadow: 0 10px 24px var(--ct-btn-shadow);
+  transform: translateY(-0.125rem);
+}
+.ct-submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.ct-submit:focus-visible {
+  outline: 2px solid var(--ct-accent);
+  outline-offset: 3px;
+}
+
+.ct-submit-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ct-arrow { transition: transform 0.15s; }
+.ct-submit:hover:not(:disabled) .ct-arrow { transform: translate(0.25rem, -0.25rem); }
+
+.ct-spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  animation: ct-spin 1s linear infinite;
+}
+.ct-spin-track { opacity: 0.25; }
+.ct-spin-head { opacity: 0.75; }
+@keyframes ct-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ct-error {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  text-align: center;
+  color: var(--ct-error);
+}
+
+/* ── ≥640px ── */
+@media (min-width: 640px) {
+  .ct-section { padding-left: 1.5rem; padding-right: 1.5rem; }
+
+  .ct-card { padding: 1.75rem; }
+}
+
+/* ── ≥768px ── */
+@media (min-width: 768px) {
+  .ct-section { padding-left: 2.5rem; padding-right: 2.5rem; }
+
+  .ct-card { border-radius: 2rem; }
+  .ct-corner { border-top-left-radius: 2rem; }
+
+  .ct-title { font-size: 2.25rem; }
+  .ct-text { font-size: 1rem; }
+}
+
+/* ── ≥1024px: dua kolom ── */
+@media (min-width: 1024px) {
+  .ct-card {
+    flex-direction: row;
+    gap: 3rem;
+    padding: 2.5rem;
+  }
+
+  .ct-left { width: 41.6667%; }
+  .ct-right { width: 58.3333%; }
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .ct-spinner { animation: none; }
+  .ct-submit:hover:not(:disabled) { transform: none; }
+  .ct-arrow,
+  .ct-submit:hover:not(:disabled) .ct-arrow { transition: none; transform: none; }
+}

@@ -1,21 +1,50 @@
 /* ==========================================================
-   Projects
-   1. Layout & judul
-   2. Kartu
-   3. Isi kartu
+   Projects — Accordion Gallery
+   Palet: abu-abu (aksen) · #0a0a0a · #f5f4f1 — tema terang & gelap
+   (pola variabel sama dengan Home.css)
+
+   1. Tema & layout & judul
+   2. Panel
+   3. Isi panel
    4. Pagination
-   5. Responsive
+   5. Laptop / desktop (panel tegak)
    ========================================================== */
 
-/* ---------- 1. Layout & judul ---------- */
+/* ---------- 1. Tema, layout & judul ---------- */
 
 .pg-section {
+  /* tema terang */
+  --pg-accent: #6b7280;
+  --pg-ink: #0a0a0a;
+  --pg-muted: rgba(10, 10, 10, 0.62);
+  --pg-line: rgba(10, 10, 10, 0.12);
+  --pg-solid: #ffffff;
+  --pg-panel-border: #ffffff;
+  --pg-shadow: rgba(10, 10, 10, 0.12);
+  --pg-shadow-active: rgba(10, 10, 10, 0.28);
+
+  /* di atas foto (gelap di kedua tema) */
+  --pg-bar: #9ca3af;
+  --pg-on-photo-accent: #d1d5db;
+
   width: 100%;
-  padding: 4rem 3rem;
+  padding: 3rem 1rem;
   box-sizing: border-box;
   font-family: 'Sora', sans-serif;
-  color: #0a0a0a;
+  color: var(--pg-ink);
   scroll-margin-top: 5rem;
+}
+
+/* tema gelap */
+[data-theme='dark'] .pg-section {
+  --pg-accent: #9ca3af;
+  --pg-ink: #f5f4f1;
+  --pg-muted: rgba(245, 244, 241, 0.62);
+  --pg-line: rgba(255, 255, 255, 0.14);
+  --pg-solid: #161618;
+  --pg-panel-border: rgba(255, 255, 255, 0.14);
+  --pg-shadow: rgba(0, 0, 0, 0.5);
+  --pg-shadow-active: rgba(0, 0, 0, 0.7);
 }
 
 .pg-header {
@@ -23,17 +52,17 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1.5rem;
-  max-width: 80rem;
-  margin: 0 auto 2.5rem;
+  gap: 1rem;
+  max-width: 72rem;
+  margin: 0 auto 1.75rem;
 }
 
 .pg-label {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #2563eb;
-  font-size: 0.75rem;
+  color: var(--pg-accent);
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -41,186 +70,212 @@
 
 .pg-label::before {
   content: '';
-  width: 36px;
+  width: 30px;
   height: 2px;
-  background: #2563eb;
+  background: var(--pg-accent);
 }
 
 .pg-title {
-  margin: 0.75rem 0 0;
-  font-size: clamp(2.2rem, 5vw, 3.75rem);
+  margin: 0.5rem 0 0;
+  font-size: clamp(2rem, 8vw, 3rem);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.04em;
+  color: var(--pg-ink);
 }
 
-.pg-title span {
-  color: #2563eb;
-}
+.pg-title span { color: var(--pg-accent); }
 
 .pg-sub {
-  max-width: 26rem;
+  max-width: 20rem;
   margin: 0;
-  color: #525252;
-  line-height: 1.8;
+  color: var(--pg-muted);
+  font-size: 0.8rem;
+  line-height: 1.7;
 }
 
-/* ---------- 2. Kartu ---------- */
+.pg-empty {
+  text-align: center;
+  color: var(--pg-muted);
+}
 
-.pg-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-  max-width: 80rem;
+/* ---------- 2. Panel (HP: bertumpuk) ---------- */
+
+.pg-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  max-width: 72rem;
   margin: 0 auto;
 }
 
-.pg-card {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-  perspective: 900px;
-  animation: pg-enter 0.6s ease-out both;
-}
-
-@keyframes pg-enter {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-}
-
-.pg-card-inner {
+.pg-panel {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  height: 4.4rem;
   overflow: hidden;
-  border: 1px solid #fff;
-  border-radius: 1.5rem;
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 20px 50px rgba(10, 10, 10, 0.07);
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.2s ease-out, box-shadow 0.3s;
+  border: 1px solid var(--pg-panel-border);
+  border-radius: 1.25rem;
+  background: #0a0a0a;
+  color: #fff;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 16px 40px var(--pg-shadow);
+  transition: height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.4s;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.pg-card-inner::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(37, 99, 235, 0.14), transparent 70%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s;
+.pg-panel.is-active {
+  height: 25rem;
+  cursor: default;
+  box-shadow: 0 24px 56px var(--pg-shadow-active);
 }
 
-.pg-card:hover .pg-card-inner {
-  box-shadow: 0 30px 60px rgba(37, 99, 235, 0.18);
-}
+.pg-panel:focus-visible { box-shadow: 0 0 0 3px var(--pg-accent); }
 
-.pg-card:hover .pg-card-inner::after {
-  opacity: 1;
-}
-
-/* ---------- 3. Isi kartu ---------- */
-
-.pg-media {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: #e7e5e4;
-  color: #78716c;
-  font-size: 0.8rem;
-}
-
-.pg-media img {
+.pg-bg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s ease;
+  transform: scale(1.12);
+  filter: grayscale(0.9) brightness(0.7);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s;
 }
 
-.pg-card:hover .pg-media img {
-  transform: scale(1.07);
+.pg-bg-empty { background: linear-gradient(135deg, #27272a, #0a0a0a); }
+
+.pg-panel.is-active .pg-bg {
+  transform: scale(1);
+  filter: none;
 }
 
-.pg-number {
+.pg-shade {
   position: absolute;
-  top: 0.9rem;
-  left: 0.9rem;
-  padding: 0.3rem 0.7rem;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 10, 10, 0.88) 0%, rgba(10, 10, 10, 0.25) 60%, rgba(10, 10, 10, 0.35) 100%);
+  pointer-events: none;
+}
+
+/* garis memanjang di panel yang terbuka */
+.pg-panel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--pg-bar);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.7s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.pg-panel.is-active::after { transform: scaleX(1); }
+
+/* ---------- 3. Isi panel ---------- */
+
+.pg-num {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
   border-radius: 99px;
   background: #fff;
-  color: #2563eb;
-  font-size: 0.75rem;
+  color: #374151;
+  font-size: 0.68rem;
   font-weight: 700;
 }
 
-.pg-body {
+/* label saat menutup */
+.pg-rest {
+  position: absolute;
+  inset: 0;
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding: 1.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0 1.1rem;
+  transition: opacity 0.3s;
 }
+
+.pg-rest-title {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pg-panel.is-active .pg-rest { opacity: 0; pointer-events: none; }
+
+/* isi saat terbuka */
+.pg-open {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.3rem;
+  opacity: 0;
+  transform: translateY(24px);
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.pg-panel.is-active .pg-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 0.6s 0.25s, transform 0.7s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.pg-num-open { margin-bottom: 0.7rem; }
 
 .pg-card-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
 }
 
 .pg-desc {
   display: -webkit-box;
-  margin: 0.75rem 0 1.25rem;
+  margin: 0.55rem 0 0.9rem;
   overflow: hidden;
-  color: #525252;
-  font-size: 0.9rem;
-  line-height: 1.7;
+  max-width: 30rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.82rem;
+  line-height: 1.65;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
 
 .pg-stack {
   display: grid;
-  gap: 0.4rem;
-  margin: auto 0 1.25rem;
-  font-size: 0.75rem;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  font-size: 0.7rem;
 }
 
-.pg-stack div {
-  display: flex;
-  gap: 0.6rem;
-}
-
-.pg-stack dt {
-  color: #2563eb;
-  font-weight: 700;
-}
-
-.pg-stack dd {
-  margin: 0;
-  color: #525252;
-}
+.pg-stack div { display: flex; gap: 0.6rem; }
+.pg-stack dt { color: var(--pg-on-photo-accent); font-weight: 700; }
+.pg-stack dd { margin: 0; color: rgba(255, 255, 255, 0.78); }
 
 .pg-more {
-  align-self: flex-start;
-  padding: 0.7rem 1.3rem;
+  padding: 0.55rem 1.1rem;
   border-radius: 99px;
-  background: #0a0a0a;
-  color: #fff;
-  font-size: 0.75rem;
+  background: #fff;
+  color: #0a0a0a;
+  font-size: 0.72rem;
   font-weight: 600;
-  transition: background 0.3s;
+  text-decoration: none;
+  transition: background 0.3s, color 0.3s;
 }
 
-.pg-card:hover .pg-more {
-  background: #2563eb;
-}
+.pg-more:hover,
+.pg-more:focus-visible { background: var(--pg-on-photo-accent); color: #0a0a0a; outline: none; }
 
 /* ---------- 4. Pagination ---------- */
 
@@ -229,121 +284,78 @@
   align-items: center;
   justify-content: center;
   gap: 1.25rem;
-  margin-top: 2.5rem;
-  font-size: 0.85rem;
+  margin-top: 1.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  color: var(--pg-ink);
 }
 
 .pg-pagination button {
-  padding: 0.7rem 1.4rem;
-  border: 1px solid rgba(10, 10, 10, 0.12);
+  padding: 0.55rem 1.2rem;
+  border: 1px solid var(--pg-line);
   border-radius: 99px;
-  background: #fff;
+  background: var(--pg-solid);
+  color: var(--pg-ink);
   font: inherit;
   cursor: pointer;
+  transition: border-color 0.2s;
 }
 
-.pg-pagination button:disabled {
-  cursor: default;
-  opacity: 0.35;
-}
+.pg-pagination button:hover:not(:disabled) { border-color: var(--pg-ink); }
+.pg-pagination button:disabled { cursor: default; opacity: 0.35; }
 
-.pg-empty {
-  text-align: center;
-  color: #737373;
-}
+/* ---------- 5. Laptop / desktop: panel tegak ---------- */
 
-/* ---------- 5. Responsive ---------- */
+@media (min-width: 768px) {
+  .pg-section { padding: 3rem 2.5rem; }
 
-@media (max-width: 1023px) {
-  .pg-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .pg-section {
-    padding: 3rem 1rem;
+  .pg-gallery {
+    flex-direction: row;
+    gap: 0.8rem;
+    height: min(26rem, calc(100vh - 14rem));
+    min-height: 20rem;
   }
 
-  .pg-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .pg-panel {
+    flex: 1 1 0;
+    height: auto;
+    min-width: 0;
+    border-radius: 1.5rem;
+    transition: flex-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.4s;
   }
+
+  .pg-panel.is-active { flex-grow: 6; height: auto; }
+
+  /* label vertikal saat menutup */
+  .pg-rest {
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 0;
+  }
+
+  .pg-rest-title {
+    max-height: 70%;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.95rem;
+  }
+
+  /* isi tidak ikut mengerut saat panel melebar */
+  .pg-open {
+    left: 0;
+    right: auto;
+    width: min(26rem, 90%);
+    padding: 1.8rem;
+  }
+
+  .pg-card-title { font-size: 1.6rem; }
+  .pg-desc { font-size: 0.85rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pg-card {
-    animation: none;
-  }
-
-  .pg-card-inner {
-    transform: none;
-  }
-}
-
-/* ---------- 6. Geser menyamping (HP) ---------- */
-
-.pg-section-slide {
-  padding: 0;
-}
-
-.pg-sticky {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100vh;
-  height: 100svh;
-  padding-top: 4rem;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.pg-sticky .pg-header {
-  width: 100%;
-  margin: 0 0 1rem;
-  padding: 0 1rem;
-  box-sizing: border-box;
-}
-
-.pg-sticky .pg-title {
-  font-size: 2rem;
-}
-
-.pg-sticky .pg-sub {
-  display: none;
-}
-
-.pg-track {
-  display: flex;
-  gap: 1rem;
-  padding: 0.5rem 1rem;
-  will-change: transform;
-}
-
-.pg-track .pg-card {
-  flex: 0 0 82%;
-}
-
-.pg-track .pg-body {
-  padding: 1.1rem;
-}
-
-.pg-track .pg-desc {
-  -webkit-line-clamp: 2;
-}
-
-.pg-progress {
-  height: 3px;
-  margin: 1rem 1rem 0;
-  background: rgba(37, 99, 235, 0.18);
-}
-
-.pg-progress span {
-  display: block;
-  height: 100%;
-  background: #2563eb;
-  transform: scaleX(0);
-  transform-origin: left;
+  .pg-panel,
+  .pg-bg,
+  .pg-open,
+  .pg-panel::after { transition: none; }
 }

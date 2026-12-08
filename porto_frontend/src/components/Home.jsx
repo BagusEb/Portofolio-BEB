@@ -1,11 +1,21 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import {
+  SiReact,
+  SiDjango,
+  SiPython,
+  SiPostgresql,
+  SiEspressif,
+  SiArduino,
+  SiRaspberrypi,
+} from 'react-icons/si';
+import { FaMicrochip } from 'react-icons/fa';
 import '../assets/css/Home.css';
 
 /*
  * Home — Portfolio Bagas
  * Direction : editorial luxury-tech, satu visual language dengan Navbar
  * Font      : Sora (sudah di-load di Navbar, tidak perlu import ulang)
- * Accent    : #2563eb (biru), #0a0a0a (dark), #f5f4f1 (warm off-white)
+ * Accent    : abu-abu (--hm-accent), #0a0a0a (dark), #f5f4f1 (warm off-white) — terang & gelap
  * Background: dari SiteBackground (dipasang di App.jsx)
  */
 
@@ -26,38 +36,218 @@ const IconArrowDown = () => (
 
 const IconUser = () => (
   <svg width="48" height="48" viewBox="0 0 24 24" fill="none"
-    stroke="rgba(10,10,10,0.2)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+    stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="8" r="4" />
     <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
   </svg>
 );
 
-/* ── Static data — sesuaikan atau ambil dari DB ── */
-const TECH_TAGS = ['React', 'Django', 'Python', 'IoT', 'PostgreSQL', 'ESP32', 'Arduino Uno', 'Raspberry Pi'];
-
+/* ── Static data — ikon teknologi diatur di daftar TECH (bagian Tech Stack di bawah) ── */
 // Contoh: [{ num: 10, label: 'Projects' }, { num: 3, label: 'Years' }]
 const STATS = [];
 
-/* ════════════════════════════════════════════ */
+/* ════════════════════════════════════════════
+ * Tech Stack — ikon digantung di tali
+ * ════════════════════════════════════════════ */
+/*
+ * TechStack — ikon teknologi yang digantung dengan jepitan di tali yang menjuntai.
+ * Nama muncul saat kursor diarahkan (atau saat ikon disentuh di HP).
+ *
+ * CARA MENAMBAH:
+ * 1. Cari ikonnya di https://react-icons.github.io/react-icons/ (pilih set "Simple Icons", awalan Si...)
+ * 2. Tambahkan nama ikon di import di atas.
+ * 3. Tambahkan satu baris di TECH di bawah:
+ *    { name: 'Tailwind', icon: SiTailwindcss, color: '#06B6D4' },
+ * Urutan baris = urutan tampil. Hapus barisnya untuk menghilangkan.
+ */
+const TECH = [
+  { name: 'React', icon: SiReact, color: '#61DAFB' },
+  { name: 'Django', icon: SiDjango, color: '#092E20', dark: '#44B78B' },
+  { name: 'Python', icon: SiPython, color: '#3776AB' },
+  { name: 'PostgreSQL', icon: SiPostgresql, color: '#4169E1' },
+  { name: 'IoT', icon: FaMicrochip, color: '#6b7280', dark: '#9ca3af' },
+  { name: 'ESP32', icon: SiEspressif, color: '#E7352C' },
+  { name: 'Arduino', icon: SiArduino, color: '#00979D' },
+  { name: 'Raspberry Pi', icon: SiRaspberrypi, color: '#A22846' },
+];
+
+const TechStack = () => {
+  return (
+  <div className="ts">
+    <span className="ts-label">Tech Stack</span>
+    <ul className="ts-list">
+      {TECH.map(({ name, icon: Icon, color, dark }, i) => (
+        <li
+          key={name}
+          className="ts-item"
+          style={{
+            '--c': color,
+            '--cd': dark || color,
+            '--tilt': `${[-4, 3, -2, 4, -3, 2][i % 6]}deg`,
+            '--dur': `${3.4 + (i % 4) * 0.5}s`,
+            '--delay': `${-i * 0.7}s`,
+          }}
+          tabIndex={0}
+          aria-label={name}
+        >
+          {/* tali menjuntai di antara dua titik gantung */}
+          <svg className="ts-rope" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 2 Q50 22 100 2" />
+          </svg>
+
+          <span className="ts-hang">
+            <span className="ts-pin" aria-hidden="true" />
+            <span className="ts-icon"><Icon aria-hidden="true" /></span>
+            <span className="ts-name">{name}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  </div>
+  );
+};
+
+/* ════════════════════════════════════════════
+ * Photo Lens — foto dengan lensa hitam-putih di bawah kursor
+ * ════════════════════════════════════════════ */
+/*
+ * PhotoLens — foto berwarna dengan "lensa" hitam-putih (gaya cetakan) di bawah kursor.
+ * Di HP, lensa muncul di bawah jari saat foto disentuh / digeser.
+ * Pengganti <img> di dalam .hm-photo-frame.
+ */
+
+const LENS_RADIUS = 0.3; // radius lensa = 30% lebar foto (ubah untuk memperbesar / memperkecil)
+const PRESSED_SCALE = 1.35; // lensa membesar saat ditekan
+const FOLLOW_SPEED = 0.18; // 0–1, makin besar makin cepat mengikuti kursor
+
+const PhotoLens = ({ src, alt }) => {
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const lens = { x: 0, y: 0, r: 0 };
+    const target = { x: 0, y: 0, r: 0 };
+    let pressed = false;
+    let frame = 0;
+
+    const render = () => {
+      root.style.setProperty('--x', `${lens.x}px`);
+      root.style.setProperty('--y', `${lens.y}px`);
+      root.style.setProperty('--r', `${lens.r}px`);
+    };
+
+    const tick = () => {
+      const k = reduceMotion ? 1 : FOLLOW_SPEED;
+      lens.x += (target.x - lens.x) * k;
+      lens.y += (target.y - lens.y) * k;
+      lens.r += (target.r - lens.r) * k;
+      render();
+
+      const settled =
+        Math.abs(target.x - lens.x) < 0.3 &&
+        Math.abs(target.y - lens.y) < 0.3 &&
+        Math.abs(target.r - lens.r) < 0.3;
+      frame = settled ? 0 : requestAnimationFrame(tick);
+    };
+
+    const run = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+
+    const baseRadius = () => root.clientWidth * LENS_RADIUS;
+
+    const place = (e) => {
+      const rect = root.getBoundingClientRect();
+      target.x = e.clientX - rect.left;
+      target.y = e.clientY - rect.top;
+    };
+
+    const onEnter = (e) => {
+      const wasHidden = lens.r < 1;
+      place(e);
+      if (wasHidden) {
+        lens.x = target.x; // muncul tepat di bawah kursor, tidak meluncur dari pojok
+        lens.y = target.y;
+      }
+      target.r = baseRadius() * (pressed ? PRESSED_SCALE : 1);
+      run();
+    };
+
+    const onMove = (e) => {
+      place(e);
+      target.r = baseRadius() * (pressed ? PRESSED_SCALE : 1);
+      run();
+    };
+
+    const onLeave = () => {
+      pressed = false;
+      target.r = 0;
+      run();
+    };
+
+    const onDown = (e) => {
+      pressed = true;
+      onEnter(e);
+    };
+
+    const onUp = (e) => {
+      pressed = false;
+      if (e.pointerType === 'touch') onLeave();
+      else onMove(e);
+    };
+
+    root.addEventListener('pointerenter', onEnter);
+    root.addEventListener('pointermove', onMove);
+    root.addEventListener('pointerleave', onLeave);
+    root.addEventListener('pointerdown', onDown);
+    root.addEventListener('pointerup', onUp);
+    root.addEventListener('pointercancel', onLeave);
+    return () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener('pointerenter', onEnter);
+      root.removeEventListener('pointermove', onMove);
+      root.removeEventListener('pointerleave', onLeave);
+      root.removeEventListener('pointerdown', onDown);
+      root.removeEventListener('pointerup', onUp);
+      root.removeEventListener('pointercancel', onLeave);
+    };
+  }, []);
+
+  return (
+    <div className="pl" ref={rootRef}>
+      <img className="pl-base" src={src} alt={alt} draggable="false" />
+      <div className="pl-art" aria-hidden="true">
+        <img src={src} alt="" draggable="false" />
+      </div>
+      <span className="pl-ring" aria-hidden="true" />
+    </div>
+  );
+};
+
+/* ════════════════════════════════════════════
+ * Tampilan loading — ukuran diatur di Home.css (bagian "Skeleton")
+ * ════════════════════════════════════════════ */
 const HomeSkeleton = () => (
   <section className="hm-section">
     <div className="hm-inner">
       <div className="hm-left">
-        <div className="hm-skeleton" style={{ width: '230px', height: '34px', borderRadius: '100px', marginBottom: '2.2rem' }} />
-        <div className="hm-skeleton" style={{ width: '120px', height: '22px', marginBottom: '0.6rem' }} />
-        <div className="hm-skeleton" style={{ width: '85%', maxWidth: '520px', height: '88px', marginBottom: '1.8rem' }} />
-        <div className="hm-skeleton" style={{ width: '340px', maxWidth: '100%', height: '24px', marginBottom: '1.6rem' }} />
-        <div className="hm-skeleton" style={{ width: '100%', maxWidth: '36rem', height: '110px', marginBottom: '2.2rem' }} />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '2.8rem' }}>
-          {[1, 2, 3, 4, 5].map(i => <div key={i} className="hm-skeleton" style={{ width: '88px', height: '32px', borderRadius: '100px' }} />)}
+        <div className="hm-skeleton hm-sk-badge" />
+        <div className="hm-skeleton hm-sk-greeting" />
+        <div className="hm-skeleton hm-sk-name" />
+        <div className="hm-skeleton hm-sk-role" />
+        <div className="hm-skeleton hm-sk-bio" />
+        <div className="hm-sk-tech">
+          {TECH.map(({ name }) => <div key={name} className="hm-skeleton hm-sk-icon" />)}
         </div>
-        <div style={{ display: 'flex', gap: '1.5rem' }}>
-          <div className="hm-skeleton" style={{ width: '160px', height: '54px', borderRadius: '100px' }} />
-          <div className="hm-skeleton" style={{ width: '150px', height: '54px' }} />
+        <div className="hm-sk-cta">
+          <div className="hm-skeleton hm-sk-btn-primary" />
+          <div className="hm-skeleton hm-sk-btn-secondary" />
         </div>
       </div>
       <div className="hm-right">
-        <div className="hm-skeleton" style={{ width: '100%', maxWidth: '460px', aspectRatio: '3/4', borderRadius: '2rem' }} />
+        <div className="hm-skeleton hm-sk-photo" />
       </div>
     </div>
   </section>
@@ -96,11 +286,7 @@ const Home = ({ profile }) => {
 
           <p className="hm-bio">{bio}</p>
 
-          <div className="hm-tags">
-            {TECH_TAGS.map(tag => (
-              <span key={tag} className="hm-tag">{tag}</span>
-            ))}
-          </div>
+          <TechStack />
 
           <div className="hm-cta-row">
             <a href="#contact" className="hm-btn-primary">
@@ -138,7 +324,7 @@ const Home = ({ profile }) => {
 
             <div className="hm-photo-frame">
               {profile.profile_picture_url ? (
-                <img src={profile.profile_picture_url} alt={profile.name} />
+                <PhotoLens src={profile.profile_picture_url} alt={profile.name} />
               ) : (
                 <div className="hm-photo-placeholder">
                   <IconUser />
@@ -156,7 +342,7 @@ const Home = ({ profile }) => {
             {/* Floating card — bottom-right */}
             <div className="hm-fc hm-fc-br">
               <div className="hm-fc-label">Status</div>
-              <div className="hm-fc-value" style={{ color: '#15803d' }}>
+              <div className="hm-fc-value" style={{ color: 'var(--hm-ok)' }}>
                 <span className="hm-fc-dot" />
                 Open to Work
               </div>

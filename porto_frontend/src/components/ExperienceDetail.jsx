@@ -1,5 +1,13 @@
 import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
+import '../assets/css/ExperienceDetail.css';
+
+/*
+ * ExperienceDetail — Portfolio Bagas
+ * Semua gaya (termasuk animasi masuk) ada di ExperienceDetail.css, tanpa Tailwind,
+ * dengan tema terang & gelap yang sama seperti Home: variabel warna di .xd-main
+ * dan [data-theme='dark'].
+ */
 
 const formatDate = (dateString) => {
   if (!dateString) return '';
@@ -13,7 +21,7 @@ const parseInlineStyles = (str) => {
   const parts = str.split(/\*\*(.*?)\*\*/g);
   return parts.map((part, i) =>
     i % 2 === 1
-      ? <strong key={i} className="font-semibold text-gray-900">{part}</strong>
+      ? <strong key={i} className="xd-strong">{part}</strong>
       : part
   );
 };
@@ -27,10 +35,10 @@ const renderFormattedText = (text) => {
   const pushList = () => {
     if (currentList.length > 0) {
       elements.push(
-        <ul key={`list-${elements.length}`} className="list-none pl-0 mb-5 space-y-3">
+        <ul key={`list-${elements.length}`} className="xd-list">
           {currentList.map((item, idx) => (
-            <li key={idx} className="flex items-start gap-3 text-gray-600 leading-relaxed text-base xl:text-lg">
-              <span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0" />
+            <li key={idx} className="xd-li">
+              <span className="xd-bullet" />
               <span>{parseInlineStyles(item)}</span>
             </li>
           ))}
@@ -48,7 +56,7 @@ const renderFormattedText = (text) => {
       pushList();
       if (trimmedLine) {
         elements.push(
-          <p key={`p-${index}`} className="mb-4 text-gray-600 leading-relaxed text-base xl:text-lg">
+          <p key={`p-${index}`} className="xd-p">
             {parseInlineStyles(trimmedLine)}
           </p>
         );
@@ -61,37 +69,22 @@ const renderFormattedText = (text) => {
 };
 
 const ChevronLeft = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
   </svg>
 );
 
 const ChevronRight = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
   </svg>
 );
 
 const ArrowLeft = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
   </svg>
 );
-
-// Animasi masuk: tirai naik, foto terbuka, lalu konten muncul bergantian
-const ANIMATION = `
-@keyframes xd-curtain { 0%, 45% { transform: translateY(0); } 100% { transform: translateY(-101%); visibility: hidden; } }
-@keyframes xd-title { from { opacity: 0; transform: translateY(28px); } }
-@keyframes xd-line { from { transform: scaleX(0); } }
-@keyframes xd-rise { from { opacity: 0; transform: translateY(48px); } }
-@keyframes xd-photo { from { clip-path: inset(0 100% 0 0 round 24px); transform: scale(1.06); } to { clip-path: inset(0 0 0 0 round 24px); transform: scale(1); } }
-.xd-curtain { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #0a0a0a; color: #fff; pointer-events: none; animation: xd-curtain 1.2s cubic-bezier(.76,0,.24,1) forwards; }
-.xd-curtain strong { font-size: clamp(1.6rem, 5vw, 3.25rem); letter-spacing: -.03em; animation: xd-title .45s ease-out both; }
-.xd-curtain span { width: 120px; height: 3px; background: #2563eb; transform-origin: left; animation: xd-line .6s ease-out both; }
-.xd-rise { animation: xd-rise .8s cubic-bezier(.2,.7,.2,1) both; }
-.xd-photo { animation: xd-photo 1s cubic-bezier(.76,0,.24,1) both; }
-@media (prefers-reduced-motion: reduce) { .xd-rise, .xd-photo { animation: none; } .xd-curtain { display: none; } }
-`;
 
 // jeda dihitung setelah tirai mulai terbuka
 const delay = (seconds) => ({ animationDelay: `${0.65 + seconds}s` });
@@ -157,7 +150,7 @@ const AutoScroll = ({ children }) => {
       onTouchCancel={resume}
       onFocus={pause}
       onBlur={resume}
-      className="min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-width:thin]"
+      className="xd-scroll"
     >
       {children}
     </div>
@@ -187,10 +180,10 @@ const ExperienceDetail = ({ experiences }) => {
   }, [exp]);
 
   if (!exp) return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" />
-        <p className="text-gray-400 text-sm font-medium">Loading...</p>
+    <div className="xd-loading">
+      <div className="xd-loading-inner">
+        <div className="xd-spinner" />
+        <p className="xd-loading-text">Loading...</p>
       </div>
     </div>
   );
@@ -229,20 +222,16 @@ const ExperienceDetail = ({ experiences }) => {
   const hasImages = exp.images && exp.images.length > 0;
 
   return (
-    <main key={id} className="max-w-none px-4 sm:px-6 md:px-8 lg:px-10 pt-24 lg:pt-28 pb-12 lg:pb-6 overflow-x-clip w-full flex-grow font-['Sora',sans-serif]">
-      <style>{ANIMATION}</style>
+    <main key={id} className="xd-main">
       <div className="xd-curtain" aria-hidden="true">
         <strong>{exp.role}</strong>
         <span />
       </div>
 
       {/* Back Button */}
-      <div className="xd-rise mb-5 md:mb-8 lg:mb-8" style={delay(0)}>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-3 text-sm text-gray-500 hover:text-blue-600 font-semibold transition-colors group"
-        >
-          <span className="w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center group-hover:border-blue-600 group-hover:-translate-x-1 transition">
+      <div className="xd-rise xd-back-wrap" style={delay(0)}>
+        <Link to="/" className="xd-back">
+          <span className="xd-back-ico">
             <ArrowLeft />
           </span>
           Back to Portfolio
@@ -250,14 +239,14 @@ const ExperienceDetail = ({ experiences }) => {
       </div>
 
       {/* Laptop: foto kiri, deskripsi kanan. HP: foto di atas, deskripsi di bawah. */}
-      <div className={hasImages ? 'grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12 lg:h-[calc(100vh-12.75rem)] lg:min-h-[500px]' : 'max-w-3xl mx-auto'}>
+      <div className={hasImages ? 'xd-grid' : 'xd-single'}>
 
         {/* KIRI: foto (tetap terlihat saat deskripsi di-scroll) */}
         {hasImages && (
-          <div className="min-w-0 min-h-0">
+          <div className="xd-photo-col">
             <div
-              className="xd-photo relative rounded-3xl overflow-hidden bg-gray-100 aspect-[4/3] sm:aspect-video lg:aspect-auto lg:h-full group"
-              style={{ boxShadow: '0 20px 50px rgba(10,10,10,0.10)', ...delay(0.22) }}
+              className="xd-photo"
+              style={delay(0.22)}
               onTouchStart={onTouchStart}
               onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
@@ -268,53 +257,45 @@ const ExperienceDetail = ({ experiences }) => {
                   key={idx}
                   src={img.image_url}
                   alt={`Documentation ${idx + 1}`}
-                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out ${
-                    idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
-                  }`}
+                  className={`xd-img${idx === currentImageIndex ? ' is-active' : ''}`}
                 />
               ))}
 
-              {/* Dark overlay gradient bottom */}
-              {exp.images.length > 1 && (
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none z-20" />
-              )}
+              {/* Gradien gelap tipis di bawah */}
+              {exp.images.length > 1 && <div className="xd-shade" />}
 
-              {/* Prev / Next Buttons */}
               {exp.images.length > 1 && (
                 <>
+                  {/* Prev / Next Buttons */}
                   <button
                     onClick={goToPrev}
-                    className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-900/75 hover:bg-gray-900 rounded-full items-center justify-center text-white shadow transition-all duration-200 opacity-0 group-hover:opacity-100 z-30"
+                    className="xd-nav xd-nav-prev"
                     aria-label="Previous image"
                   >
                     <ChevronLeft />
                   </button>
                   <button
                     onClick={goToNext}
-                    className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-900/75 hover:bg-gray-900 rounded-full items-center justify-center text-white shadow transition-all duration-200 opacity-0 group-hover:opacity-100 z-30"
+                    className="xd-nav xd-nav-next"
                     aria-label="Next image"
                   >
                     <ChevronRight />
                   </button>
 
                   {/* Dot Indicators */}
-                  <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-30">
+                  <div className="xd-dots">
                     {exp.images.map((_, idx) => (
                       <button
                         key={idx}
                         onClick={() => goToImage(idx)}
-                        className="h-1.5 rounded-full transition-all duration-300"
-                        style={{
-                          width: idx === currentImageIndex ? '20px' : '6px',
-                          background: idx === currentImageIndex ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.45)',
-                        }}
+                        className={`xd-dot${idx === currentImageIndex ? ' is-active' : ''}`}
                         aria-label={`Go to slide ${idx + 1}`}
                       />
                     ))}
                   </div>
 
                   {/* Image counter */}
-                  <div className="absolute top-3 right-3 bg-gray-900/60 text-white text-xs font-medium px-2.5 py-1 rounded-full z-30 backdrop-blur-sm">
+                  <div className="xd-count">
                     {currentImageIndex + 1} / {exp.images.length}
                   </div>
                 </>
@@ -324,30 +305,28 @@ const ExperienceDetail = ({ experiences }) => {
         )}
 
         {/* KANAN: judul dan deskripsi */}
-        <div className="min-w-0 min-h-0 flex flex-col">
+        <div className="xd-info">
           {/* Header */}
-          <header className="xd-rise mb-5 shrink-0" style={delay(0.1)}>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-9 h-[2px] bg-blue-600" />
-              <span className="text-xs font-semibold text-blue-600 uppercase tracking-[0.22em]">{exp.company}</span>
+          <header className="xd-rise xd-header" style={delay(0.1)}>
+            <div className="xd-company-row">
+              <span className="xd-company-line" />
+              <span className="xd-company">{exp.company}</span>
             </div>
-            <h1 className="text-[1.75rem] sm:text-4xl xl:text-5xl break-words font-extrabold text-[#0a0a0a] leading-tight tracking-tighter mb-5">
-              {exp.role}<span className="text-blue-600">.</span>
+            <h1 className="xd-title">
+              {exp.role}<span>.</span>
             </h1>
-            <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-700">
+            <span className="xd-date">
               {formatDate(exp.start_date)} &mdash; {exp.end_date ? formatDate(exp.end_date) : 'Present'}
             </span>
           </header>
 
           {/* Description Card */}
           {/* div, bukan section, supaya background kartu tidak dibuat transparan */}
-          <div className="xd-rise relative bg-white/85 rounded-3xl border border-white px-5 py-5 sm:px-6 sm:py-6 md:px-8 flex flex-col h-[55vh] min-h-[300px] max-h-[520px] lg:max-h-none lg:h-auto lg:flex-1 lg:min-h-0"
-            style={{ boxShadow: '0 20px 50px rgba(10,10,10,0.07)', ...delay(0.34) }}
-          >
-            <span className="absolute top-0 left-0 w-11 h-11 rounded-tl-3xl border-t-[3px] border-l-[3px] border-blue-600" />
-            <div className="flex items-center gap-2.5 mb-4 shrink-0">
-              <div className="w-1 h-5 rounded-full bg-blue-600" />
-              <h3 className="text-lg font-semibold text-gray-900">About the Role</h3>
+          <div className="xd-rise xd-card" style={delay(0.34)}>
+            <span className="xd-corner" />
+            <div className="xd-card-head">
+              <div className="xd-card-bar" />
+              <h3 className="xd-card-title">About the Role</h3>
             </div>
             <AutoScroll key={exp.id}>
               {renderFormattedText(exp.description)}

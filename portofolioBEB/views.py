@@ -1,75 +1,87 @@
-from rest_framework import viewsets
-from django.core.mail import send_mail
+import logging
+import threading
+
 from django.conf import settings
-from rest_framework import viewsets, mixins
+from django.core.mail import EmailMessage
+from rest_framework import mixins, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.throttling import AnonRateThrottle
-import threading
 
 # Local imports
 from .models import Project, Experience, Skill, Profile, ContactMessage
 from .serializers import (
-    ProjectSerializer, 
-    ExperienceSerializer, 
-    SkillSerializer, 
-    ProfileSerializer, 
-    ContactMessageSerializer
+    ProjectSerializer,
+    ExperienceSerializer,
+    SkillSerializer,
+    ProfileSerializer,
+    ContactMessageSerializer,
 )
 
+logger = logging.getLogger(__name__)
 
+
+# ---------------------------------------------------------------
+# Data portofolio: publik hanya boleh MEMBACA.
+# Menambah / mengubah / menghapus lewat Django admin saja.
+# ---------------------------------------------------------------
 class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Project.objects.all()
+    queryset = Project.objects.all().order_by('-created_at')
     serializer_class = ProjectSerializer
 
 
-class ExperienceViewSet(viewsets.ModelViewSet):
-    # Order from the most recent experience
-    queryset = Experience.objects.all().order_by('-start_date') 
+class ExperienceViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Experience.objects.all().order_by('-start_date')
     serializer_class = ExperienceSerializer
 
 
-class SkillViewSet(viewsets.ModelViewSet):
+class SkillViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Skill.objects.all()
     serializer_class = SkillSerializer
 
 
-class ProfileViewSet(viewsets.ModelViewSet):
+class ProfileViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Profile.objects.all()
     serializer_class = ProfileSerializer
 
-class MessageThrottle(AnonRateThrottle):
-    rate = '5/hour'
+
+# ---------------------------------------------------------------
+# Pesan kontak: hanya bisa DIKIRIM (POST), tidak bisa dibaca / diubah / dihapus.
+# ---------------------------------------------------------------
+class ContactMessageThrottle(AnonRateThrottle):
+    scope = 'contact'
+    rate = '5/hour'  # per alamat IP
+
+
+def _send_notification(name, email, body):
+    """Kirim email notifikasi. Dijalankan di thread agar form tidak menunggu."""
+    try:
+        EmailMessage(
+            subject=f'New Portfolio Message from: {name}',
+            body=(
+                'You have received a new message from your portfolio website!\n\n'
+                f'Name: {name}\n'
+                f'Email: {email}\n\n'
+                f'Message:\n{body}'
+            ),
+            from_email=settings.EMAIL_HOST_USER,
+            to=[settings.EMAIL_HOST_USER],
+            reply_to=[email],  # tombol "Balas" langsung ke pengirim
+        ).send(fail_silently=False)
+        logger.info('Notification email sent.')
+    except Exception:
+        logger.exception('Failed to send notification email.')
+
 
 class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     queryset = ContactMessage.objects.all()
     serializer_class = ContactMessageSerializer
     permission_classes = [AllowAny]
-    throttle_classes = [MessageThrottle]
+    throttle_classes = [ContactMessageThrottle]
 
-    # Override the default save behavior to include email notification
     def perform_create(self, serializer):
-        # Save the incoming message to the database
         instance = serializer.save()
-
-        # Prepare the email content in English
-        subject = f"New Portfolio Message from: {instance.name}"
-        message = (
-            f"You have received a new message from your portfolio website!\n\n"
-            f"Name: {instance.name}\n"
-            f"Email: {instance.email}\n\n"
-            f"Message:\n{instance.message}"
-        )
-        from_email = settings.EMAIL_HOST_USER
-        recipient_list = [settings.EMAIL_HOST_USER]  # Send to your own email
-
-        # Background function to send email without blocking the UI
-        def send_email_background():
-            try:
-                send_mail(subject, message, from_email, recipient_list, fail_silently=False)
-                print("Notification email sent successfully! ✅")
-            except Exception as e:
-                print(f"Failed to send email ❌: {e}")
-
-        # Execute email sending in a separate thread (Background Process)
-        email_thread = threading.Thread(target=send_email_background)
-        email_thread.start()
+        threading.Thread(
+            target=_send_notification,
+            args=(instance.name, instance.email, instance.message),
+            daemon=True,
+        ).start()

@@ -1,9 +1,11 @@
 """
 Django settings for the porto_backend project.
 
-All sensitive values are read from environment variables (a local .env file
-in development, the hosting dashboard in production). Never hardcode secrets
-in this file.
+All sensitive values come from environment variables: a local .env file in
+development, the hosting dashboard in production. Never hardcode secrets here.
+
+Required in production:
+    SECRET_KEY, DATABASE_URL, ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS
 """
 
 import os
@@ -14,32 +16,35 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# No override=True, so variables set by the hosting platform are not
-# overwritten by the local .env file.
+# No override=True: variables set by the hosting platform win over the local .env.
 load_dotenv(BASE_DIR / '.env')
 
 
 def env_list(name, default=''):
-    """Parse a comma-separated environment variable into a list."""
+    """Read a comma-separated environment variable as a list."""
     return [v.strip() for v in os.environ.get(name, default).split(',') if v.strip()]
+
+
+def env_bool(name, default=False):
+    """Read an environment variable as a boolean ("True"/"1"/"yes")."""
+    return os.environ.get(name, str(default)).strip().lower() in ('true', '1', 'yes')
 
 
 # ---------------------------------------------------------------------------
 # Core
 # ---------------------------------------------------------------------------
 
-SECRET_KEY = os.environ['SECRET_KEY']
-DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+SECRET_KEY = os.environ['SECRET_KEY']  # Fails fast if missing
+DEBUG = env_bool('DEBUG', False)       # Safe default: off
 
 # Example: ALLOWED_HOSTS=api.yourdomain.com,yourapp.onrender.com
-# Localhost is allowed automatically when DEBUG=True.
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
 if DEBUG:
     ALLOWED_HOSTS += ['localhost', '127.0.0.1']
 
 
 # ---------------------------------------------------------------------------
-# Application definition
+# Applications and middleware
 # ---------------------------------------------------------------------------
 
 INSTALLED_APPS = [
@@ -58,10 +63,13 @@ INSTALLED_APPS = [
     'portofolioBEB',
 ]
 
+# Order matters:
+#   - CorsMiddleware goes first so even redirects and errors get CORS headers.
+#   - WhiteNoise goes right after SecurityMiddleware.
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # Must come right after SecurityMiddleware
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -71,6 +79,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'porto_backend.urls'
+WSGI_APPLICATION = 'porto_backend.wsgi.application'
 
 TEMPLATES = [
     {
@@ -87,8 +96,6 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'porto_backend.wsgi.application'
-
 
 # ---------------------------------------------------------------------------
 # Database (Supabase Postgres)
@@ -98,8 +105,8 @@ WSGI_APPLICATION = 'porto_backend.wsgi.application'
 DATABASE_URL = os.environ.get('DATABASE_URL', f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
 IS_POSTGRES = DATABASE_URL.startswith(('postgres://', 'postgresql://'))
 
-# The Supabase transaction pooler (port 6543) does not support persistent
-# connections or server-side cursors, so both are disabled automatically.
+# The Supabase transaction pooler (port 6543) supports neither persistent
+# connections nor server-side cursors, so both are turned off for it.
 USING_TX_POOLER = IS_POSTGRES and ':6543' in DATABASE_URL
 
 DATABASES = {
@@ -113,16 +120,19 @@ DATABASES = {
 if USING_TX_POOLER:
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 
-# Optional secondary database, registered only when the variable is set.
+# Optional secondary database, registered only when LOCAL_DATABASE_URL is set.
+# Migrations still run on "default" unless you pass --database=local.
 if os.environ.get('LOCAL_DATABASE_URL'):
     DATABASES['local'] = dj_database_url.parse(
         os.environ['LOCAL_DATABASE_URL'],
         conn_max_age=600,
     )
 
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
 
 # ---------------------------------------------------------------------------
-# Password validation
+# Authentication
 # ---------------------------------------------------------------------------
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -148,7 +158,7 @@ USE_TZ = True
 # ---------------------------------------------------------------------------
 
 STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'  # Output directory of collectstatic
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # Output of `collectstatic`
 
 STORAGES = {
     'default': {
@@ -159,10 +169,12 @@ STORAGES = {
     },
 }
 
+# NOTE: Most hosts (Render, Railway, Fly.io) have an ephemeral disk, so files
+# uploaded to MEDIA_ROOT are lost on every redeploy. WhiteNoise also does not
+# serve media. For user uploads in production, use external storage such as
+# Supabase Storage.
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
-
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # ---------------------------------------------------------------------------
@@ -170,9 +182,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ---------------------------------------------------------------------------
 
 # Production example: CORS_ALLOWED_ORIGINS=https://your-portfolio.vercel.app
+# The localhost default applies only in DEBUG, so production never allows it by accident.
 CORS_ALLOWED_ORIGINS = env_list(
     'CORS_ALLOWED_ORIGINS',
-    'http://localhost:5173,http://127.0.0.1:5173',
+    'http://localhost:5173,http://127.0.0.1:5173' if DEBUG else '',
 )
 
 # Production example:
@@ -181,13 +194,14 @@ CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 
 # ---------------------------------------------------------------------------
-# Email
+# Email (Gmail SMTP)
 # ---------------------------------------------------------------------------
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10  # Seconds; stops a blocked SMTP port from hanging the worker
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')  # Use a Gmail App Password
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
@@ -198,20 +212,25 @@ DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 # ---------------------------------------------------------------------------
 
 REST_FRAMEWORK = {
+    # Anonymous users can read; writes require login. Public write endpoints
+    # (e.g. the contact form) must set permission_classes = [AllowAny].
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ],
-    # Rate limiting to reduce spam and abuse (e.g. on the contact form).
+    # Rate limiting against spam and abuse.
+    # ScopedRateThrottle only applies to views that define `throttle_scope`,
+    # e.g. throttle_scope = 'contact' on the contact view.
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle',
     ],
     'DEFAULT_THROTTLE_RATES': {
         'anon': '100/hour',
-        'contact': '5/hour',  # Used via throttle_scope on the contact viewset
+        'contact': '5/hour',
     },
 }
 
-# Disable the browsable API in production and serve JSON only.
+# JSON only in production (no browsable API).
 if not DEBUG:
     REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES'] = [
         'rest_framework.renderers.JSONRenderer',
@@ -223,14 +242,40 @@ if not DEBUG:
 # ---------------------------------------------------------------------------
 
 if not DEBUG:
-    # Hosts such as Render and Railway sit behind a proxy; without this
-    # header setting, SSL redirects can loop forever.
+    # Hosts like Render/Railway sit behind a proxy. Without this header
+    # setting, SSL redirects can loop forever.
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-    SECURE_SSL_REDIRECT = True
+
+    # Set SECURE_SSL_REDIRECT=False only to test locally with DEBUG=False.
+    SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', True)
+
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = 31536000  # 1 year
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
+
+    # HSTS: start small (1 hour). Once everything works for a few days, raise it
+    # via the env var (e.g. 31536000 = 1 year). Browsers cannot be told to
+    # "forget" HSTS, so avoid INCLUDE_SUBDOMAINS/PRELOAD unless you are sure.
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '3600'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
+
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+
+# Send logs to the console so they show up in the hosting dashboard.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler'},
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
+}

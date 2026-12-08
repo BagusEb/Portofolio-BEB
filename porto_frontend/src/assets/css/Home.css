@@ -1,14 +1,23 @@
 /* ═══════════════════════════════════════════
    Home — Portfolio Bagas
-   Palet tetap: #2563eb · #0a0a0a · #f5f4f1
+   Palet: abu-abu (aksen) · #0a0a0a · #f5f4f1 — tema terang & gelap
    ═══════════════════════════════════════════ */
 
 .hm-section {
-  --hm-blue: #2563eb;
+  /* tema terang */
+  --hm-accent: #6b7280;
   --hm-ink: #0a0a0a;
+  --hm-on-ink: #ffffff;
   --hm-paper: #f5f4f1;
   --hm-muted: rgba(10, 10, 10, 0.62);
   --hm-line: rgba(10, 10, 10, 0.1);
+  --hm-glass: rgba(255, 255, 255, 0.75);
+  --hm-glass-strong: rgba(255, 255, 255, 0.85);
+  --hm-solid: #ffffff;
+  --hm-shadow: rgba(10, 10, 10, 0.35);
+  --hm-sk-a: #ebe9e4;
+  --hm-sk-b: #f7f6f3;
+  --hm-ok: #15803d;
 
   position: relative;
   min-height: 100vh;
@@ -20,6 +29,23 @@
   font-family: 'Sora', system-ui, sans-serif;
   overflow: hidden;
   box-sizing: border-box;
+}
+
+/* tema gelap */
+[data-theme='dark'] .hm-section {
+  --hm-accent: #9ca3af;
+  --hm-ink: #f5f4f1;
+  --hm-on-ink: #0a0a0a;
+  --hm-paper: #0a0a0a;
+  --hm-muted: rgba(245, 244, 241, 0.62);
+  --hm-line: rgba(255, 255, 255, 0.14);
+  --hm-glass: rgba(255, 255, 255, 0.07);
+  --hm-glass-strong: rgba(20, 20, 22, 0.7);
+  --hm-solid: #161618;
+  --hm-shadow: rgba(0, 0, 0, 0.7);
+  --hm-sk-a: #1c1c1f;
+  --hm-sk-b: #27272a;
+  --hm-ok: #4ade80;
 }
 
 .hm-section *,
@@ -80,7 +106,7 @@
   font-size: 0.88rem;
   font-weight: 500;
   color: var(--hm-ink);
-  background: rgba(255, 255, 255, 0.75);
+  background: var(--hm-glass);
   border: 1px solid var(--hm-line);
   border-radius: 100px;
   backdrop-filter: blur(8px);
@@ -144,7 +170,7 @@
   flex: none;
   width: 3rem;
   height: 2px;
-  background: var(--hm-blue);
+  background: var(--hm-accent);
 }
 
 .hm-role {
@@ -154,7 +180,7 @@
 }
 
 .hm-role b {
-  color: var(--hm-blue);
+  color: var(--hm-accent);
   font-weight: 600;
 }
 
@@ -164,33 +190,6 @@
   font-size: clamp(1.02rem, 1.3vw, 1.2rem);
   line-height: 1.75;
   color: var(--hm-muted);
-}
-
-/* ── Tags ── */
-.hm-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  max-width: 38rem;
-  margin-bottom: 2.8rem;
-}
-
-.hm-tag {
-  padding: 0.5rem 1.05rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--hm-ink);
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--hm-line);
-  border-radius: 100px;
-  backdrop-filter: blur(6px);
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
-}
-
-.hm-tag:hover {
-  color: var(--hm-blue);
-  border-color: rgba(37, 99, 235, 0.45);
-  background: #fff;
 }
 
 /* ── Buttons ── */
@@ -216,13 +215,14 @@
 
 .hm-btn-primary {
   padding: 1.05rem 2.1rem;
-  color: #fff;
+  color: var(--hm-on-ink);
   background: var(--hm-ink);
   border-radius: 100px;
 }
 
 .hm-btn-primary:hover {
-  background: var(--hm-blue);
+  background: var(--hm-accent);
+  color: var(--hm-on-ink);
   gap: 0.9rem;
 }
 
@@ -233,14 +233,14 @@
 }
 
 .hm-btn-secondary:hover {
-  color: var(--hm-blue);
-  border-color: var(--hm-blue);
+  color: var(--hm-accent);
+  border-color: var(--hm-accent);
   gap: 0.9rem;
 }
 
 .hm-btn-primary:focus-visible,
 .hm-btn-secondary:focus-visible {
-  outline: 2px solid var(--hm-blue);
+  outline: 2px solid var(--hm-accent);
   outline-offset: 4px;
 }
 
@@ -264,7 +264,7 @@
 .hm-stat-num sup {
   margin-left: 2px;
   font-size: 1.2rem;
-  color: var(--hm-blue);
+  color: var(--hm-accent);
 }
 
 .hm-stat-label {
@@ -286,10 +286,10 @@
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #fff;
+  background: var(--hm-solid);
   border: 1px solid var(--hm-line);
   border-radius: 2rem;
-  box-shadow: 0 30px 70px -30px rgba(10, 10, 10, 0.35);
+  box-shadow: 0 30px 70px -30px var(--hm-shadow);
 }
 
 .hm-photo-frame img {
@@ -308,16 +308,16 @@
   justify-content: center;
   gap: 0.8rem;
   font-size: 0.95rem;
-  color: rgba(10, 10, 10, 0.4);
+  color: var(--hm-muted);
 }
 
 .hm-photo-shadow {
   position: absolute;
   inset: 0;
   transform: translate(1.4rem, 1.4rem);
-  background: linear-gradient(135deg, #bfdbfe, #fecdd3);
+  background: linear-gradient(135deg, var(--hm-sk-a), var(--hm-line));
   border-radius: 2rem;
-  opacity: 0.7;
+  opacity: 0.9;
 }
 
 .hm-corner,
@@ -332,16 +332,16 @@
 .hm-corner {
   top: -0.9rem;
   right: -0.9rem;
-  border-top: 2px solid var(--hm-blue);
-  border-right: 2px solid var(--hm-blue);
+  border-top: 2px solid var(--hm-accent);
+  border-right: 2px solid var(--hm-accent);
   border-top-right-radius: 1rem;
 }
 
 .hm-corner-bl {
   bottom: -0.9rem;
   left: -0.9rem;
-  border-bottom: 2px solid var(--hm-blue);
-  border-left: 2px solid var(--hm-blue);
+  border-bottom: 2px solid var(--hm-accent);
+  border-left: 2px solid var(--hm-accent);
   border-bottom-left-radius: 1rem;
 }
 
@@ -350,11 +350,11 @@
   position: absolute;
   z-index: 3;
   padding: 0.95rem 1.3rem;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--hm-glass-strong);
   border: 1px solid var(--hm-line);
   border-radius: 1rem;
   backdrop-filter: blur(12px);
-  box-shadow: 0 18px 40px -20px rgba(10, 10, 10, 0.3);
+  box-shadow: 0 18px 40px -20px var(--hm-shadow);
 }
 
 .hm-fc-tl { top: 9%;    left: -2.8rem; }
@@ -405,7 +405,7 @@
   left: 0;
   width: 100%;
   height: 40%;
-  background: var(--hm-blue);
+  background: var(--hm-accent);
   animation: hm-scroll 1.8s ease-in-out infinite;
 }
 
@@ -417,7 +417,7 @@
 /* ── Skeleton ── */
 .hm-skeleton {
   border-radius: 8px;
-  background: linear-gradient(90deg, #ebe9e4 25%, #f7f6f3 50%, #ebe9e4 75%);
+  background: linear-gradient(90deg, var(--hm-sk-a) 25%, var(--hm-sk-b) 50%, var(--hm-sk-a) 75%);
   background-size: 200% 100%;
   animation: hm-shimmer 1.4s linear infinite;
 }
@@ -425,6 +425,44 @@
 @keyframes hm-shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+/* Ukuran kerangka loading (mengikuti ukuran elemen aslinya) */
+.hm-sk-badge { width: 230px; height: 34px; margin-bottom: 2.2rem; border-radius: 100px; }
+.hm-sk-greeting { width: 120px; height: 22px; margin-bottom: 0.6rem; }
+.hm-sk-name { width: 85%; max-width: 520px; height: 88px; margin-bottom: 1.8rem; }
+.hm-sk-role { width: 340px; max-width: 100%; height: 24px; margin-bottom: 1.6rem; }
+.hm-sk-bio { width: 100%; max-width: 36rem; height: 110px; margin-bottom: 2.2rem; }
+.hm-sk-tech { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-bottom: 2.4rem; }
+.hm-sk-icon { width: 44px; height: 44px; border-radius: 12px; }
+.hm-sk-cta { display: flex; gap: 1.5rem; }
+.hm-sk-btn-primary { width: 160px; height: 54px; border-radius: 100px; }
+.hm-sk-btn-secondary { width: 150px; height: 54px; }
+.hm-sk-photo { width: 100%; max-width: 460px; aspect-ratio: 3 / 4; border-radius: 2rem; }
+
+@media (min-width: 1025px) {
+  .hm-sk-badge { width: 190px; height: 28px; margin-bottom: 1.2rem; }
+  .hm-sk-greeting { width: 100px; height: 18px; margin-bottom: 0.3rem; }
+  .hm-sk-name { max-width: 440px; height: 70px; margin-bottom: 1rem; }
+  .hm-sk-role { width: 300px; height: 20px; margin-bottom: 1rem; }
+  .hm-sk-bio { max-width: 29rem; height: 84px; margin-bottom: 1.3rem; }
+  .hm-sk-tech { gap: 0.5rem; margin-bottom: 1.6rem; }
+  .hm-sk-icon { width: 38px; height: 38px; }
+  .hm-sk-btn-primary { width: 138px; height: 44px; }
+  .hm-sk-btn-secondary { width: 130px; height: 36px; }
+  .hm-sk-photo { max-width: min(380px, calc((100vh - 9.5rem) * 0.75)); border-radius: 1.5rem; }
+}
+
+@media (max-width: 1024px) {
+  .hm-sk-cta { flex-direction: column; width: 100%; max-width: 26rem; gap: 0.8rem; }
+  .hm-sk-btn-primary,
+  .hm-sk-btn-secondary { width: 100%; height: 50px; border-radius: 100px; }
+  .hm-sk-tech { justify-content: center; }
+  .hm-sk-photo { width: min(100%, 320px); aspect-ratio: 4 / 5; }
+}
+
+@media (max-width: 560px) {
+  .hm-sk-photo { width: min(78%, 280px); }
 }
 
 /* ── Satu momen masuk saat halaman dimuat ── */
@@ -446,6 +484,79 @@
 @keyframes hm-rise {
   from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: none; }
+}
+
+/* ── Desktop (≥1025px): ukuran dikecilkan agar pas di zoom 100% ──
+   Tablet & mobile tidak terpengaruh (diatur di blok responsive di bawah).
+   Foto dan jarak ikut tinggi layar (vh), jadi tetap muat di laptop yang pendek. */
+@media (min-width: 1025px) {
+  .hm-section {
+    padding: 5.5rem clamp(1.5rem, 5vw, 4rem) 3.5rem;
+  }
+
+  .hm-inner {
+    max-width: 1180px;
+    gap: clamp(2rem, 4vw, 4rem);
+  }
+
+  .hm-badge {
+    padding: 0.35rem 0.8rem;
+    margin-bottom: 1.2rem;
+    font-size: 0.72rem;
+  }
+
+  .hm-greeting {
+    margin-bottom: 0.3rem;
+    font-size: clamp(0.9rem, 1.1vw, 1.05rem);
+  }
+
+  .hm-name {
+    margin-bottom: 1rem;
+    font-size: clamp(2.6rem, 4.6vw, 4.2rem);
+  }
+
+  .hm-role-row {
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .hm-role-line { width: 2.2rem; }
+  .hm-role { font-size: clamp(0.9rem, 1.1vw, 1.05rem); }
+
+  .hm-bio {
+    max-width: 29rem;
+    margin-bottom: 1.3rem;
+    font-size: clamp(0.85rem, 0.95vw, 0.95rem);
+    line-height: 1.65;
+  }
+
+  .hm-cta-row { gap: 0.8rem 1.3rem; }
+  .hm-btn-primary,
+  .hm-btn-secondary { font-size: 0.85rem; }
+  .hm-btn-primary { padding: 0.75rem 1.5rem; }
+  .hm-btn-secondary { padding: 0.25rem 0; }
+
+  .hm-stats {
+    margin-top: 2rem;
+    padding-top: 1.2rem;
+  }
+  .hm-stat-num { font-size: 1.8rem; }
+  .hm-stat-label { font-size: 0.75rem; }
+
+  /* Foto & kartu melayang: lebar foto mengikuti tinggi layar */
+  .hm-photo-wrap { max-width: min(380px, calc((100vh - 9.5rem) * 0.75)); }
+  .hm-photo-frame,
+  .hm-photo-shadow { border-radius: 1.5rem; }
+  .hm-photo-shadow { transform: translate(0.9rem, 0.9rem); }
+  .hm-corner,
+  .hm-corner-bl {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+  .hm-fc { padding: 0.65rem 0.95rem; border-radius: 0.85rem; }
+  .hm-fc-label { font-size: 0.65rem; }
+  .hm-fc-value { font-size: 0.82rem; }
+  .hm-fc-tl { left: -2rem; }
+  .hm-fc-br { right: -1.8rem; }
 }
 
 /* ── Responsive: tablet & mobile ──
@@ -488,8 +599,8 @@
     z-index: 0;
     inset: -18% -22%;
     background:
-      radial-gradient(circle at 30% 30%, rgba(191, 219, 254, 0.9), transparent 60%),
-      radial-gradient(circle at 75% 80%, rgba(254, 205, 211, 0.75), transparent 60%);
+      radial-gradient(circle at 30% 30%, var(--hm-line), transparent 60%),
+      radial-gradient(circle at 75% 80%, var(--hm-line), transparent 60%);
     filter: blur(28px);
     pointer-events: none;
   }
@@ -530,12 +641,6 @@
     margin-bottom: 1.8rem;
   }
 
-  .hm-tags {
-    justify-content: center;
-    max-width: 34rem;
-    margin-bottom: 2.2rem;
-  }
-
   .hm-cta-row {
     width: 100%;
     max-width: 26rem;
@@ -553,10 +658,10 @@
 
   .hm-btn-secondary {
     border: 1.5px solid var(--hm-ink);
-    background: rgba(255, 255, 255, 0.6);
+    background: var(--hm-glass);
   }
   .hm-btn-secondary:hover {
-    background: #fff;
+    background: var(--hm-solid);
   }
 
   .hm-stats {
@@ -582,12 +687,329 @@
     padding: 0.5rem 0.95rem;
   }
 
-  .hm-tag {
-    font-size: 0.82rem;
-    padding: 0.42rem 0.9rem;
+  .hm-bio { font-size: 1rem; line-height: 1.7; }
+}
+
+/* ── Tech Stack (ikon digantung di tali) ──
+   Susunan: tali · jepitan & ikon · nama · animasi · responsive */
+.ts {
+  margin-bottom: 2rem;
+  font-family: 'Sora', sans-serif;
+}
+
+.ts-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--hm-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.ts-list {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- 1. Tali ---------- */
+
+.ts-item {
+  --w: 4.4rem;
+  --rope: 1.2rem;
+  --pin-w: 0.62rem;
+  --pin-h: 1.3rem;
+  --icon: 2.5rem;
+
+  position: relative;
+  z-index: 1;
+  width: var(--w);
+  margin-bottom: 1.9rem; /* ruang untuk nama saat muncul */
+  outline: none;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* tali: lengkung ringan antara dua titik gantung */
+.ts-rope {
+  display: block;
+  width: 100%;
+  height: var(--rope);
+  overflow: visible;
+}
+
+.ts-rope path {
+  fill: none;
+  stroke: #8b6b4a;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* titik gantung (paku kecil) di ujung kiri tiap segmen */
+.ts-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -0.18rem;
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 50%;
+  background: #5b4630;
+}
+
+/* ---------- 2. Jepitan & ikon ---------- */
+
+.ts-hang {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: calc(var(--rope) / -2); /* naik ke titik terendah tali */
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 0;
+  animation: ts-sway var(--dur) ease-in-out var(--delay) infinite alternate;
+}
+
+.ts-pin {
+  position: absolute;
+  z-index: 2;
+  top: -0.3rem;
+  left: 50%;
+  width: var(--pin-w);
+  height: var(--pin-h);
+  border-radius: 3px;
+  background: linear-gradient(90deg, #d9a96b, #c08a4a);
+  box-shadow: 0 2px 4px rgba(10, 10, 10, 0.25);
+  transform: translateX(-50%);
+}
+
+.ts-pin::after {
+  content: '';
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #6b7280;
+  transform: translateX(-50%);
+}
+
+.ts-icon {
+  display: block;
+  padding-top: 0.75rem;
+  color: var(--c);
+  font-size: var(--icon);
+  line-height: 0;
+  filter: drop-shadow(0 6px 6px rgba(10, 10, 10, 0.18));
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.ts-icon svg {
+  display: block;
+}
+
+.ts-item:hover,
+.ts-item:focus {
+  z-index: 5;
+}
+
+.ts-item:hover .ts-icon,
+.ts-item:focus .ts-icon {
+  transform: scale(1.15);
+  filter: drop-shadow(0 10px 10px rgba(10, 10, 10, 0.25));
+}
+
+/* tema gelap: ikon yang terlalu gelap memakai warna terang (--cd) */
+[data-theme='dark'] .ts-icon { color: var(--cd, var(--c)); }
+
+/* ---------- 3. Nama (tooltip) ---------- */
+
+.ts-name {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  padding: 0.3rem 0.65rem;
+  border-radius: 99px;
+  background: var(--hm-ink);
+  color: var(--hm-on-ink);
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ts-item:hover .ts-name,
+.ts-item:focus .ts-name {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- 4. Animasi ---------- */
+
+@keyframes ts-sway {
+  to {
+    transform: rotate(calc(var(--tilt) * -1));
+  }
+}
+
+@keyframes ts-wobble {
+  0% {
+    transform: rotate(var(--tilt));
   }
 
-  .hm-bio { font-size: 1rem; line-height: 1.7; }
+  25% {
+    transform: rotate(11deg);
+  }
+
+  50% {
+    transform: rotate(-8deg);
+  }
+
+  75% {
+    transform: rotate(4deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.ts-item:hover .ts-hang,
+.ts-item:focus .ts-hang {
+  animation: ts-wobble 1s ease-out both;
+}
+
+/* ---------- 5. Responsive ---------- */
+
+/* Laptop & desktop: lebih ringkas agar pas di layar 100% */
+@media (min-width: 1025px) {
+  .ts {
+    margin-bottom: 1.2rem;
+  }
+
+  .ts-label {
+    font-size: 0.64rem;
+  }
+
+  .ts-item {
+    --w: 3.2rem;
+    --rope: 0.9rem;
+    --pin-w: 0.46rem;
+    --pin-h: 0.95rem;
+    --icon: 1.7rem;
+
+    margin-bottom: 1.3rem;
+  }
+
+  .ts-icon {
+    padding-top: 0.5rem;
+  }
+
+  .ts-name {
+    font-size: 0.58rem;
+  }
+}
+
+/* HP: ukuran dikecilkan supaya kedelapan ikon muat dalam satu baris tali */
+@media (max-width: 640px) {
+  .ts {
+    margin-bottom: 1.4rem;
+  }
+
+  .ts-item {
+    --w: clamp(2.3rem, calc((100vw - 3.5rem) / 8), 2.9rem);
+    --rope: 0.8rem;
+    --pin-w: 0.45rem;
+    --pin-h: 0.95rem;
+    --icon: 1.55rem;
+
+    margin-bottom: 1.6rem;
+  }
+
+  .ts-icon {
+    padding-top: 0.5rem;
+  }
+
+  .ts-pin {
+    top: -0.2rem;
+  }
+
+  .ts-name {
+    padding: 0.22rem 0.55rem;
+    font-size: 0.6rem;
+  }
+}
+
+/* ── Photo Lens (lensa hitam-putih di atas foto) ──
+   Susunan: foto dasar · lapisan seni · cincin lensa */
+.pl {
+  --x: 0px;
+  --y: 0px;
+  --r: 0px;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: pan-y; /* HP: scroll vertikal tetap berfungsi */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* ---------- 1. Foto dasar ---------- */
+
+.pl img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* ---------- 2. Lapisan seni ---------- */
+
+.pl-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 94%, transparent 100%);
+  mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 94%, transparent 100%);
+}
+
+.pl-art img {
+  filter: grayscale(1) contrast(1.7) brightness(1.08);
+}
+
+/* tekstur titik halftone seperti cetakan koran */
+.pl-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(10, 10, 10, 0.4) 1px, transparent 1.4px);
+  background-size: 4px 4px;
+  mix-blend-mode: multiply;
+}
+
+/* ---------- 3. Cincin lensa ---------- */
+
+.pl-ring {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(10, 10, 10, 0.35), 0 10px 30px rgba(10, 10, 10, 0.3);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
 }
 
 /* ── Reduced motion ── */
@@ -597,6 +1019,12 @@
   .hm-badge-dot::after,
   .hm-scroll-track::after,
   .hm-skeleton {
+    animation: none;
+  }
+
+  .ts-hang,
+  .ts-item:hover .ts-hang,
+  .ts-item:focus .ts-hang {
     animation: none;
   }
 }

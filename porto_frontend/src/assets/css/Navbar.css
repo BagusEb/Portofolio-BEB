@@ -1,174 +1,372 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap');
+/* ============================================================
+   Navbar — glass theme + kucing hitam
+   Desktop: pill kaca di atas · Mobile: dock ikon di bawah
+   Kucing duduk di tepi navbar di atas menu yang aktif,
+   lalu berjalan ke menu berikutnya saat berpindah.
+   ============================================================ */
 
-.nb-root * { box-sizing: border-box; }
-
-/* ── Glass pill ── */
-.nb-pill {
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-}
-.nb-pill.nb-scrolled {
-  background: rgba(255, 255, 255, 0.26);
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.07), 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-/* ── Logo ── */
-.nb-logo {
+.nb-root,
+.nb-dock-wrap {
   font-family: 'Sora', sans-serif;
+}
+
+/* ── Kaca (dipakai desktop & mobile) ── */
+.nb-glass {
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
+  -webkit-backdrop-filter: blur(36px) saturate(200%);
+  backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 10px 40px rgba(10, 10, 10, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.nb-glass.nb-scrolled {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.4));
+  box-shadow:
+    0 14px 48px rgba(10, 10, 10, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nb-glass,
+  .nb-glass.nb-scrolled {
+    background: rgba(255, 255, 255, 0.94);
+  }
+}
+
+/* ============================================================
+   KUCING HITAM
+   ============================================================ */
+.nb-cat {
+  position: absolute;
+  z-index: 2;
+  width: 44px;
+  height: 36px;
+  margin-left: -22px; /* pusatkan pada titik `left` */
+  transform: translateY(-100%); /* duduk di atas tepi navbar */
+  pointer-events: none;
+}
+
+/* Dibalik saat berjalan ke kiri */
+.nb-cat-flip {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+.nb-face-l .nb-cat-flip {
+  transform: scaleX(-1);
+}
+
+.nb-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Pose berjalan lebih panjang dari pose duduk, jadi kanvasnya dibuat lebih lebar
+   (dipusatkan di kotak kucing) supaya tidak terlihat mengecil */
+.nb-svg-walk {
+  inset: auto;
+  left: 50%;
+  bottom: 0;
+  width: 56px;
+  height: 36px;
+  margin-left: -28px;
+}
+
+/* Duduk saat diam, berjalan saat berpindah */
+.nb-sit .nb-svg-walk,
+.nb-walk .nb-svg-sit {
+  opacity: 0;
+}
+
+/* Desktop: posisi `left` dihitung JS (px dari tepi kiri navbar) */
+.nb-cat-desktop {
+  top: 2px;
+  transition: opacity 0.2s ease;
+}
+.nb-cat-desktop.nb-ready {
+  transition: left 0.75s cubic-bezier(0.45, 0.05, 0.25, 1), opacity 0.2s ease;
+}
+
+/* Mobile: berada di dalam grid 5 kolom; --i = indeks kolom aktif */
+.nb-cat-mobile {
+  top: calc(-0.375rem + 2px);
+  left: calc(var(--i) * 20% + 10%);
+  transition: left 0.75s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+
+/* ── Gerakan kucing ── */
+
+/* Ekor (duduk) */
+.nb-tail-sit {
+  transform-origin: 18px 36px;
+  animation: nb-tail 2.8s ease-in-out infinite;
+}
+@keyframes nb-tail {
+  0%, 100% { transform: rotate(-7deg); }
+  50%      { transform: rotate(9deg); }
+}
+
+/* Ekor (berjalan) */
+.nb-tail-walk {
+  transform-origin: 11.5px 16px;
+  animation: nb-tail-walk 0.38s ease-in-out infinite;
+}
+@keyframes nb-tail-walk {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(8deg); }
+}
+
+.nb-bob {
+  animation: nb-bob 0.38s ease-in-out infinite;
+}
+@keyframes nb-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-1.2px); }
+}
+
+/* Kaki: pasangan diagonal berayun bergantian */
+.nb-leg {
+  animation: nb-step 0.38s ease-in-out infinite;
+}
+.nb-leg-b {
+  animation-delay: -0.19s;
+}
+@keyframes nb-step {
+  0%, 100% { transform: rotate(-28deg); }
+  50%      { transform: rotate(28deg); }
+}
+
+/* Mata (kedua mata) berkedip sesekali */
+.nb-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nb-blink 4.6s infinite;
+}
+@keyframes nb-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  96.5%         { transform: scaleY(0.1); }
+}
+
+/* Menjilat kaki depan setiap ±8 detik (kaki dan kepala harus sama durasinya) */
+.nb-paw {
+  animation: nb-lick 8s ease-in-out infinite;
+}
+.nb-head {
+  transform-origin: 34px 18px;
+  animation: nb-lick-head 8s ease-in-out infinite;
+}
+@keyframes nb-lick {
+  0%, 72%, 100% { transform: rotate(0deg); }
+  76%           { transform: rotate(-130deg); }
+  79%           { transform: rotate(-120deg); }
+  82%           { transform: rotate(-132deg); }
+  85%           { transform: rotate(-120deg); }
+  88%           { transform: rotate(-132deg); }
+  91%           { transform: rotate(-122deg); }
+  95%           { transform: rotate(0deg); }
+}
+@keyframes nb-lick-head {
+  0%, 72%, 100% { transform: rotate(0deg); }
+  76%, 91%      { transform: rotate(7deg); }
+  95%           { transform: rotate(0deg); }
+}
+
+/* ============================================================
+   DESKTOP
+   ============================================================ */
+.nb-desktop {
+  border-radius: 2rem;
+}
+
+.nb-logo {
+  font-size: 1.25rem;
   font-weight: 800;
-  font-size: 1.35rem;
+  letter-spacing: -0.04em;
   color: #0a0a0a;
-  letter-spacing: -0.03em;
   text-decoration: none;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 1px;
 }
 .nb-logo-dot {
-  color: #0a0a0a;
-  font-size: 1.9rem;
-  line-height: 0;
-  display: inline-block;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  color: #2563eb;
 }
-.nb-logo:hover .nb-logo-dot { transform: scale(1.35); }
 
-/* ── Desktop nav links ── */
 .nb-link {
   position: relative;
-  font-family: 'Sora', sans-serif;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  z-index: 1;
+  display: block;
+  padding: 0.5rem 1.1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: rgba(10, 10, 10, 0.5);
   text-decoration: none;
-  padding: 4px 0;
   transition: color 0.25s ease;
 }
-.nb-link::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 0;
-  height: 1.5px;
-  background: #0a0a0a;
-  border-radius: 2px;
-  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+.nb-link:hover,
+.nb-link.nb-on {
+  color: #0a0a0a;
 }
-.nb-link:hover { color: #0a0a0a; }
-.nb-link:hover::after { width: 100%; }
-.nb-link.nb-active { color: #0a0a0a; }
-.nb-link.nb-active::after {
-  width: 100%;
-  background: #0a0a0a;
+/* Menu aktif: teks tebal */
+.nb-link.nb-on {
+  font-weight: 700;
+}
+/* Cadangkan lebar versi tebal supaya menu tidak bergeser
+   (dan posisi kucing yang dihitung measure() tetap akurat) */
+.nb-link::after {
+  content: attr(data-text);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
 }
 
-/* ── CTA button ── */
 .nb-cta {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-family: 'Sora', sans-serif;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #0a0a0a;
   color: #fff;
-  background: #0a0a0a;
-  padding: 10px 22px;
-  border-radius: 100px;
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.nb-cta::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.1) 50%,
-    transparent 100%
-  );
-  transform: translateX(-120%) skewX(-18deg);
-  transition: transform 0.65s ease;
-}
-.nb-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(10, 10, 10, 0.18);
-}
-.nb-cta:hover::before { transform: translateX(200%) skewX(-18deg); }
-
-/* ── Hamburger ── */
-.nb-hamburger {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 6px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  outline: none;
-}
-.nb-hline {
-  display: block;
-  width: 22px;
-  height: 1.5px;
-  background: #0a0a0a;
-  border-radius: 2px;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-              opacity 0.25s ease;
-  transform-origin: center;
-}
-.nb-hamburger.nb-open .nb-hline:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
-.nb-hamburger.nb-open .nb-hline:nth-child(2) { opacity: 0; transform: scaleX(0); }
-.nb-hamburger.nb-open .nb-hline:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
-
-/* ── Mobile dropdown ── */
-.nb-mobile {
-  overflow: hidden;
-  transition: max-height 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-              opacity 0.3s ease,
-              margin-top 0.3s ease;
-}
-.nb-mobile.nb-open  { max-height: 420px; opacity: 1; margin-top: 16px; }
-.nb-mobile.nb-closed { max-height: 0;    opacity: 0; margin-top: 0; }
-
-.nb-mobile-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 4px;
-  font-family: 'Sora', sans-serif;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-decoration: none;
-  color: rgba(10, 10, 10, 0.45);
-  transition: color 0.2s ease;
+  padding: 0.7rem 1.4rem;
+  border-radius: 999px;
+  transition: transform 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
 }
-.nb-mobile-link:hover,
-.nb-mobile-link.nb-active { color: #0a0a0a; }
+.nb-cta:hover {
+  background: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35);
+}
+.nb-cta svg {
+  transition: transform 0.3s ease;
+}
+.nb-cta:hover svg {
+  transform: translate(2px, -2px);
+}
 
-/* Responsive helpers */
-@media (min-width: 768px) {
-  .nb-desktop-ul  { display: flex !important; }
-  .nb-desktop-only { display: inline-flex !important; }
-  .nb-mobile-only  { display: none !important; }
-  .nb-pill { border-radius: 100px !important; }
+/* ============================================================
+   MOBILE — dock ikon di bawah (terlipat saat idle)
+   ============================================================ */
+.nb-dock-wrap {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
 }
-@media (max-width: 767px) {
-  .nb-desktop-ul   { display: none !important; }
-  .nb-desktop-only { display: none !important; }
-  .nb-mobile-only  { display: flex !important; }
+
+.nb-dock {
+  border-radius: 1.75rem;
+  padding: 0.375rem;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease,
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+/* Terlipat: dock (beserta kucing) mengecil ke bawah, hanya gagang kecil yang tersisa */
+.nb-folded .nb-dock {
+  transform: translateY(1.25rem) scale(0.22, 0.14);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nb-handle {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.15rem);
+  width: 5rem;
+  height: 1.75rem;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.nb-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.5rem;
+  width: 2.75rem;
+  height: 0.3125rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 2px 10px rgba(10, 10, 10, 0.18);
+}
+.nb-folded .nb-handle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.nb-dock-item {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 3.25rem;
+  color: rgba(10, 10, 10, 0.45);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.25s ease;
+}
+.nb-dock-item.nb-active {
+  color: #0a0a0a;
+}
+.nb-dock-item:focus-visible {
+  outline: 2px solid #6b7280;
+  outline-offset: -2px;
+  border-radius: 1.25rem;
+}
+
+/* Mobile hanya berisi ikon, jadi "tebal" berarti garis ikon lebih tebal */
+.nb-dock-item svg {
+  transition: stroke-width 0.2s ease;
+}
+.nb-dock-item.nb-active svg {
+  stroke-width: 2.4;
+}
+
+/* Hormati pengguna yang mematikan animasi: kucing tetap pindah, tapi diam dan tanpa gerak */
+@media (prefers-reduced-motion: reduce) {
+  .nb-tail-sit,
+  .nb-tail-walk,
+  .nb-bob,
+  .nb-leg,
+  .nb-eye,
+  .nb-paw,
+  .nb-head {
+    animation: none;
+  }
+  .nb-cat-desktop.nb-ready,
+  .nb-cat-mobile {
+    transition: none;
+  }
+  .nb-dock,
+  .nb-dock-item,
+  .nb-dock-item svg,
+  .nb-link,
+  .nb-cta {
+    transition: none;
+  }
 }
