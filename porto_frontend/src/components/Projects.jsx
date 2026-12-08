@@ -4,15 +4,15 @@ import '../assets/css/ProjectsGrid.css';
 
 /*
  * Projects — Accordion Gallery
- * Laptop : deretan panel tegak; panel yang disorot / diklik melebar dan menampilkan detail.
+ * Laptop : deretan panel tegak; panel yang disorot / diklik melebar dan menampilkan tombol detail.
  * HP     : panel bertumpuk; ketuk panel untuk membukanya, yang lain menutup.
+ * Isi kartu: hanya judul + tombol "View Details".
  */
 
 const PER_PAGE = 5; // jumlah panel per halaman
 
-const Panel = ({ project, number, active, onActivate }) => {
+const Panel = ({ project, active, onActivate }) => {
   const image = project.images?.[0]?.image_url || project.image_url;
-  const id = String(number).padStart(2, '0');
 
   const onKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -43,22 +43,12 @@ const Panel = ({ project, number, active, onActivate }) => {
 
       {/* Label saat panel menutup */}
       <div className="pg-rest" aria-hidden={active}>
-        <span className="pg-num">{id}</span>
         <span className="pg-rest-title">{project.title}</span>
       </div>
 
-      {/* Isi saat panel terbuka */}
+      {/* Isi saat panel terbuka: judul + View Details */}
       <div className="pg-open">
-        <span className="pg-num pg-num-open">{id}</span>
         <h3 className="pg-card-title">{project.title}</h3>
-        <p className="pg-desc">{project.summary || project.description}</p>
-
-        {(project.software_stack || project.hardware_stack) && (
-          <dl className="pg-stack">
-            {project.software_stack && <div><dt>SW</dt><dd>{project.software_stack}</dd></div>}
-            {project.hardware_stack && <div><dt>HW</dt><dd>{project.hardware_stack}</dd></div>}
-          </dl>
-        )}
 
         <Link to={`/project/${project.id}`} className="pg-more" tabIndex={active ? 0 : -1}>
           View Details <span aria-hidden="true">↗</span>
@@ -102,7 +92,6 @@ const Projects = ({ projects = [] }) => {
             <Panel
               key={project.id}
               project={project}
-              number={start + i + 1}
               active={i === active}
               onActivate={() => setActive(i)}
             />

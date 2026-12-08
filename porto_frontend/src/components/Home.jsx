@@ -259,7 +259,7 @@ const Home = ({ profile }) => {
   }
 
   const bio = profile.about
-    || 'Passionate about building authentic products — elegantly bridging hardware and software into scalable, real-world solutions.';
+    || 'Passionate about technology, creating efficient and scalable solutions for the real world.';
 
   return (
     <section id="home" className="hm-section">
@@ -280,7 +280,7 @@ const Home = ({ profile }) => {
           <div className="hm-role-row">
             <span className="hm-role-line" />
             <span className="hm-role">
-              Fullstack Developer <b>&amp;</b> IoT Engineer
+              Software Developer <b>&amp;</b> IoT Engineer
             </span>
           </div>
 
