@@ -13,6 +13,7 @@ import CustomCursor from './components/CustomCursor';
 import Preloader from './components/Preloader';
 import SiteBackground from './components/SiteBackground';
 import { ThemeProvider } from './components/ThemeContext';
+import { supabase } from './supabaseClient';
 
 function App() {
   const [projects, setProjects] = useState([]);
@@ -27,17 +28,24 @@ function App() {
         const startTime = Date.now();
 
         const [projRes, expRes, profRes] = await Promise.all([
-          fetch('http://127.0.0.1:8000/api/projects/'),
-          fetch('http://127.0.0.1:8000/api/experiences/'),
-          fetch('http://127.0.0.1:8000/api/profiles/') 
+          supabase
+            .from('projects')
+            .select('*, images:project_images(id, image_url)')
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('experiences')
+            .select('*, images:experience_images(id, image_url)')
+            .order('start_date', { ascending: false }),
+          supabase.from('profiles').select('*').limit(1),
         ]);
 
-        setProjects(await projRes.json());
-        setExperiences(await expRes.json());
-        
-        const profData = await profRes.json();
-        if (profData.length > 0) {
-          setProfile(profData[0]);
+        const failed = [projRes, expRes, profRes].find((r) => r.error);
+        if (failed) throw failed.error;
+
+        setProjects(projRes.data ?? []);
+        setExperiences(expRes.data ?? []);
+        if (profRes.data?.length > 0) {
+          setProfile(profRes.data[0]);
         }
 
         const elapsedTime = Date.now() - startTime;
