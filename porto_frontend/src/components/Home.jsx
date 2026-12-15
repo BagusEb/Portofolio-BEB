@@ -299,7 +299,7 @@ const Home = ({ profile }) => {
               className="hm-btn-secondary"
               download
             >
-              Download CV <IconArrowDown />
+              Curriculum Vitae <IconArrowDown />
             </a>
           </div>
 
