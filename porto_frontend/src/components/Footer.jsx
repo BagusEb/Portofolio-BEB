@@ -42,7 +42,7 @@ const Footer = () => {
         </a>
 
         <p className="ft-copy">
-          &copy; {new Date().getFullYear()} Bagas Eka Bagaskara
+          &copy; {new Date().getFullYear()} Bagus Eka Bagaskara
         </p>
 
         <ul className="ft-links">
