@@ -7,6 +7,7 @@ import {
   SiEspressif,
   SiArduino,
   SiRaspberrypi,
+  SiMysql,
 } from 'react-icons/si';
 import { FaMicrochip } from 'react-icons/fa';
 import '../assets/css/Home.css';
@@ -69,6 +70,7 @@ const TECH = [
   { name: 'ESP32', icon: SiEspressif, color: '#E7352C' },
   { name: 'Arduino', icon: SiArduino, color: '#00979D' },
   { name: 'Raspberry Pi', icon: SiRaspberrypi, color: '#A22846' },
+  { name: 'MySQL', icon: SiMysql, color: '#00758F' },
 ];
 
 const TechStack = () => {
