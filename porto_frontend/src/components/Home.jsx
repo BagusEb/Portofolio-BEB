@@ -282,7 +282,7 @@ const Home = ({ profile }) => {
           <div className="hm-role-row">
             <span className="hm-role-line" />
             <span className="hm-role">
-              Software Developer <b>&amp;</b> IoT Engineer
+              Web Developer <b>&amp;</b> IoT Engineer
             </span>
           </div>
 
@@ -338,7 +338,7 @@ const Home = ({ profile }) => {
             {/* Floating card — top-left */}
             <div className="hm-fc hm-fc-tl">
               <div className="hm-fc-label">Location</div>
-              <div className="hm-fc-value">Cikarang, ID</div>
+              <div className="hm-fc-value">Cikarang</div>
             </div>
 
             {/* Floating card — bottom-right */}
