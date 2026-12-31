@@ -7,6 +7,9 @@ import '../assets/css/Experience.css';
  * Experience — Portfolio Bagas
  * Semua gaya ada di Experience.css (tanpa Tailwind), dengan tema terang & gelap
  * yang sama seperti Home: variabel warna di .ex-section + [data-theme='dark'].
+ *
+ * Di HP ringkasan (summary) disembunyikan; sebagai gantinya kartu menampilkan
+ * lama bekerja + tombol panah, dan seluruh kartu bisa diketuk untuk membuka detail.
  */
 
 // Helper to format date to "Mon YYYY" (e.g., "Sep 2025")
@@ -17,12 +20,44 @@ const formatDate = (dateString) => {
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 };
 
+// Lama bekerja, mis. "1 yr 4 mos" (bulan mulai ikut dihitung). Kosong bila tanggal tidak terbaca.
+const formatDuration = (start, end) => {
+  const from = new Date(start);
+  const to = end ? new Date(end) : new Date();
+  if (isNaN(from.getTime()) || isNaN(to.getTime())) return '';
+
+  const months = Math.max((to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth()) + 1, 1);
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+
+  const parts = [];
+  if (years) parts.push(`${years} yr${years > 1 ? 's' : ''}`);
+  if (rest) parts.push(`${rest} mo${rest > 1 ? 's' : ''}`);
+  return parts.join(' ');
+};
+
 // Cahaya mengikuti kursor / jari di dalam kartu
 const handlePointerMove = (e) => {
   const rect = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
   e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
 };
+
+const ClockIcon = () => (
+  <svg
+    className="ex-clock"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+);
 
 // Logo perusahaan — mengikuti bentuk gambar aslinya (tanpa kotak), tampil di samping Role.
 // Jika link kosong / rusak, tidak ditampilkan sama sekali.
@@ -158,43 +193,58 @@ const Experience = ({ experiences }) => {
             <ExperienceSkeleton />
           ) : experiences.length > 0 ? (
             <Timeline>
-              {experiences.map((exp, index) => (
-                <ScrollReveal key={exp.id} delay={0.1 * index}>
-                  <div className="ex-item">
-                    {/* Titik timeline: hijau berdenyut bila masih berjalan */}
-                    <span className={`ex-dot ${exp.end_date ? 'is-done' : 'is-live'}`} />
+              {experiences.map((exp, index) => {
+                const duration = formatDuration(exp.start_date, exp.end_date);
 
-                    <article onPointerMove={handlePointerMove} className="ex-card">
-                      <div className="ex-spot" />
-                      <span className="ex-corner" />
+                return (
+                  <ScrollReveal key={exp.id} delay={0.1 * index}>
+                    <div className="ex-item">
+                      {/* Titik timeline: hijau berdenyut bila masih berjalan */}
+                      <span className={`ex-dot ${exp.end_date ? 'is-done' : 'is-live'}`} />
 
-                      <div className="ex-card-body">
-                        {/* Tanggal */}
-                        <span className="ex-date">
-                          {formatDate(exp.start_date)} &mdash; {exp.end_date ? formatDate(exp.end_date) : 'Present'}
-                        </span>
+                      <article onPointerMove={handlePointerMove} className="ex-card">
+                        <div className="ex-spot" />
+                        <span className="ex-corner" />
 
-                        {/* Logo di samping Role & perusahaan */}
-                        <div className="ex-role-row">
-                          <CompanyLogo src={exp.logo_url} name={exp.company} />
-                          <div className="ex-role-text">
-                            <h3 className="ex-role">{exp.role}</h3>
-                            <p className="ex-company">{exp.company}</p>
+                        <div className="ex-card-body">
+                          {/* Tanggal */}
+                          <span className="ex-date">
+                            {formatDate(exp.start_date)} &mdash; {exp.end_date ? formatDate(exp.end_date) : 'Present'}
+                          </span>
+
+                          {/* Logo di samping Role & perusahaan */}
+                          <div className="ex-role-row">
+                            <CompanyLogo src={exp.logo_url} name={exp.company} />
+                            <div className="ex-role-text">
+                              <h3 className="ex-role">{exp.role}</h3>
+                              <p className="ex-company">{exp.company}</p>
+                            </div>
+                          </div>
+
+                          {/* Ringkasan: hanya tampil di laptop / desktop */}
+                          <p className="ex-summary">
+                            {exp.summary || 'Click detail to view the complete job description for this role.'}
+                          </p>
+
+                          {/* Footer: di HP berisi lama bekerja + tombol panah (seluruh kartu bisa diketuk) */}
+                          <div className="ex-foot">
+                            {duration && (
+                              <span className="ex-duration">
+                                <ClockIcon />
+                                {duration}
+                              </span>
+                            )}
+                            <Link to={`/experience/${exp.id}`} className="ex-btn">
+                              <span className="ex-btn-text">View Details</span>
+                              <span aria-hidden="true">↗</span>
+                            </Link>
                           </div>
                         </div>
-
-                        <p className="ex-summary">
-                          {exp.summary || 'Click detail to view the complete job description for this role.'}
-                        </p>
-
-                        <Link to={`/experience/${exp.id}`} className="ex-btn">
-                          View Details <span aria-hidden="true">↗</span>
-                        </Link>
-                      </div>
-                    </article>
-                  </div>
-                </ScrollReveal>
-              ))}
+                      </article>
+                    </div>
+                  </ScrollReveal>
+                );
+              })}
             </Timeline>
           ) : (
             <p className="ex-empty">No experience data available yet.</p>

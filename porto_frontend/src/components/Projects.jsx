@@ -1,18 +1,23 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
 import '../assets/css/ProjectsGrid.css';
 
-/*
- * Projects — Accordion Gallery
- * Laptop : deretan panel tegak; panel yang disorot / diklik melebar dan menampilkan tombol detail.
- * HP     : panel bertumpuk; ketuk panel untuk membukanya, yang lain menutup.
- * Isi kartu: hanya judul + tombol "View Details".
+/**
+ * Projects
+ *  - Desktop (>= 768px): accordion gallery. Vertical panels, the hovered / clicked one expands.
+ *  - Mobile  (<  768px): depth carousel (gsap). Swipe to change card, tap the front card for details.
+ *
+ * The <section id="projects"> wrapper lives in <Projects> and is always the same
+ * element. Swapping between Gallery and the mobile carousel only changes its
+ * children, so the Navbar's section tracking never loses the element.
  */
 
-const PER_PAGE = 5; // jumlah panel per halaman
+const PER_PAGE = 5; // panels per page (desktop)
 
-const Panel = ({ project, active, onActivate }) => {
+const Panel = ({ project, number, active, onActivate }) => {
   const image = project.images?.[0]?.image_url || project.image_url;
+  const id = String(number).padStart(2, '0');
 
   const onKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -41,14 +46,24 @@ const Panel = ({ project, active, onActivate }) => {
       )}
       <span className="pg-shade" aria-hidden="true" />
 
-      {/* Label saat panel menutup */}
+      {/* Collapsed label */}
       <div className="pg-rest" aria-hidden={active}>
+        <span className="pg-num">{id}</span>
         <span className="pg-rest-title">{project.title}</span>
       </div>
 
-      {/* Isi saat panel terbuka: judul + View Details */}
+      {/* Expanded content */}
       <div className="pg-open">
+        <span className="pg-num pg-num-open">{id}</span>
         <h3 className="pg-card-title">{project.title}</h3>
+        <p className="pg-desc">{project.summary || project.description}</p>
+
+        {(project.software_stack || project.hardware_stack) && (
+          <dl className="pg-stack">
+            {project.software_stack && <div><dt>SW</dt><dd>{project.software_stack}</dd></div>}
+            {project.hardware_stack && <div><dt>HW</dt><dd>{project.hardware_stack}</dd></div>}
+          </dl>
+        )}
 
         <Link to={`/project/${project.id}`} className="pg-more" tabIndex={active ? 0 : -1}>
           View Details <span aria-hidden="true">↗</span>
@@ -58,7 +73,435 @@ const Panel = ({ project, active, onActivate }) => {
   );
 };
 
-const Projects = ({ projects = [] }) => {
+/* ── Mobile: depth carousel (cards stacked in 3D) ── */
+const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+const DepthCarousel = ({
+  items = [],
+  cardWidth = 260,
+  cardHeight = 340,
+  radius = 18,
+  tint = '#05060a',
+  depth = 220,
+  spread = 90,
+  tilt = 22,
+  tiltDirection = 'right',
+  perspective = 1400,
+  visibleCards = 4,
+  falloff = 0.2,
+  blur = 6,
+  duration = 700,
+  ease = 'power3.out',
+  autoplay = false,
+  autoplayDelay = 3200,
+  loop = true,
+  showControls = false,
+  showIndicators = true,
+  onChange,
+  onSelect
+}) => {
+  const data = useMemo(() => (Array.isArray(items) ? items : []), [items]);
+  const count = data.length;
+
+  const rootRef = useRef(null);
+  const stageRef = useRef(null);
+  const cardRefs = useRef([]);
+  const overlayRefs = useRef([]);
+
+  const posRef = useRef(0);
+  const focusRef = useRef(0);
+  const tweenRef = useRef(null);
+  const scaleRef = useRef(1);
+  const cfgRef = useRef({});
+  const onChangeRef = useRef(onChange);
+  const onSelectRef = useRef(onSelect);
+
+  const dragRef = useRef(null);
+  const wheelTimerRef = useRef(null);
+  const autoTimerRef = useRef(null);
+  const reducedRef = useRef(false);
+
+  const [active, setActive] = useState(0);
+
+  onChangeRef.current = onChange;
+  onSelectRef.current = onSelect;
+  cfgRef.current = {
+    count,
+    depth,
+    spread,
+    tilt,
+    tiltDirection,
+    visibleCards,
+    falloff,
+    blur,
+    duration,
+    ease,
+    loop,
+    cardWidth,
+    autoplayDelay
+  };
+
+  const layout = useCallback(pos => {
+    const cfg = cfgRef.current;
+    const n = cfg.count;
+    if (!n) return;
+    const dir = cfg.tiltDirection === 'left' ? -1 : 1;
+    const sc = scaleRef.current;
+
+    for (let i = 0; i < n; i++) {
+      const el = cardRefs.current[i];
+      if (!el) continue;
+
+      let d = i - pos;
+      if (cfg.loop && n > 1) {
+        d = ((d % n) + n) % n;
+        if (d > n / 2) d -= n;
+      }
+
+      const back = Math.max(0, d);
+      const az = Math.abs(d);
+      const shown = az <= cfg.visibleCards + 0.5;
+
+      // 3D position: cards behind the focus sit deeper, shifted and tilted
+      const tz = -cfg.depth * d;
+      const tx = dir * cfg.spread * d;
+      const ry = dir * cfg.tilt * clamp(d, 0, 1);
+
+      let opacity = d < 0 ? Math.max(0, 1 + d) : 1;
+      if (!shown) opacity = 0;
+
+      // Cards further back get dimmer and blurrier
+      const brightness = Math.max(0.15, 1 - back * cfg.falloff);
+      const blurPx = cfg.blur > 0 ? Math.min(cfg.blur, (back / Math.max(1, cfg.visibleCards)) * cfg.blur) : 0;
+      const zi = Math.round(2000 - d * 20);
+
+      el.style.transform = `translate(-50%, -50%) scale(${sc}) translateX(${tx.toFixed(2)}px) translateZ(${tz.toFixed(2)}px) rotateY(${ry.toFixed(3)}deg)`;
+      el.style.opacity = opacity.toFixed(3);
+      el.style.filter = `brightness(${brightness.toFixed(3)}) blur(${blurPx.toFixed(2)}px)`;
+      el.style.zIndex = String(zi);
+      el.style.pointerEvents = shown && opacity > 0.05 ? 'auto' : 'none';
+
+      const ov = overlayRefs.current[i];
+      if (ov) ov.style.opacity = clamp(back * cfg.falloff * 1.25, 0, 0.86).toFixed(3);
+    }
+  }, []);
+
+  const notify = useCallback(
+    idx => {
+      setActive(idx);
+      onChangeRef.current?.(idx, data[idx]);
+    },
+    [data]
+  );
+
+  const tweenTo = useCallback(
+    (target, animate) => {
+      tweenRef.current?.kill();
+      const cfg = cfgRef.current;
+      const proxy = { p: posRef.current };
+      const dur = animate && !reducedRef.current ? cfg.duration / 1000 : 0;
+      tweenRef.current = gsap.to(proxy, {
+        p: target,
+        duration: dur,
+        ease: cfg.ease,
+        onUpdate: () => {
+          posRef.current = proxy.p;
+          layout(proxy.p);
+        },
+        onComplete: () => {
+          const n = cfg.count;
+          if (n > 0) posRef.current = ((posRef.current % n) + n) % n;
+          layout(posRef.current);
+        }
+      });
+    },
+    [layout]
+  );
+
+  const setFocus = useCallback(
+    (rawIndex, animate = true) => {
+      const cfg = cfgRef.current;
+      const n = cfg.count;
+      if (!n) return;
+      const idx = cfg.loop ? ((rawIndex % n) + n) % n : clamp(rawIndex, 0, n - 1);
+      let delta = idx - posRef.current;
+      if (cfg.loop && n > 1) {
+        delta = ((delta % n) + n) % n;
+        if (delta > n / 2) delta -= n;
+      }
+      tweenTo(posRef.current + delta, animate);
+      if (idx !== focusRef.current) {
+        focusRef.current = idx;
+        notify(idx);
+      }
+    },
+    [tweenTo, notify]
+  );
+
+  const navigateBy = useCallback(step => setFocus(focusRef.current + step, true), [setFocus]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const ro = new ResizeObserver(entries => {
+      const w = entries[0].contentRect.width;
+      const cfg = cfgRef.current;
+      // Scale the whole stack down on narrow screens
+      const needed = cfg.cardWidth + Math.abs(cfg.spread) * 2 + 120;
+      scaleRef.current = clamp(w / needed, 0.4, 1);
+      layout(posRef.current);
+    });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [layout]);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const onWheel = e => {
+      const cfg = cfgRef.current;
+      if (cfg.count < 2) return;
+      e.preventDefault();
+      tweenRef.current?.kill();
+      const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const delta = e.deltaMode === 1 ? raw * 24 : raw;
+      // Wheel / trackpad moves the stack, then snaps to the nearest card
+      const step = clamp(delta / (cfg.cardWidth * 0.9), -0.6, 0.6);
+      posRef.current += step;
+      layout(posRef.current);
+      if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
+      wheelTimerRef.current = setTimeout(() => setFocus(Math.round(posRef.current), true), 130);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
+    };
+  }, [layout, setFocus]);
+
+  const onPointerDown = useCallback(e => {
+    const cfg = cfgRef.current;
+    if (cfg.count < 2) return;
+    tweenRef.current?.kill();
+    dragRef.current = {
+      x: e.clientX,
+      startPos: posRef.current,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      v: 0,
+      moved: false,
+      id: e.pointerId
+    };
+  }, []);
+
+  const onPointerMove = useCallback(
+    e => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      const cfg = cfgRef.current;
+      const stepPx = Math.max(cfg.cardWidth * 0.55 * scaleRef.current, 40);
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 4) {
+        drag.moved = true;
+        rootRef.current?.setPointerCapture(drag.id);
+      }
+      if (!drag.moved) return;
+      const now = performance.now();
+      const dt = Math.max(now - drag.lastT, 1);
+      drag.v = (e.clientX - drag.lastX) / dt;
+      drag.lastX = e.clientX;
+      drag.lastT = now;
+      posRef.current = drag.startPos - dx / stepPx;
+      layout(posRef.current);
+    },
+    [layout]
+  );
+
+  const onPointerEnd = useCallback(() => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    if (!drag.moved) return;
+    const cfg = cfgRef.current;
+    const stepPx = Math.max(cfg.cardWidth * 0.55 * scaleRef.current, 40);
+    // Add swipe velocity so a quick flick travels further
+    const projected = posRef.current - (drag.v * 180) / stepPx;
+    setFocus(Math.round(projected), true);
+  }, [setFocus]);
+
+  const onKeyDown = useCallback(
+    e => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateBy(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateBy(1);
+      }
+    },
+    [navigateBy]
+  );
+
+  const onCardClick = useCallback(
+    index => {
+      if (dragRef.current?.moved) return;
+      if (index === focusRef.current) onSelectRef.current?.(index, data[index]);
+      else setFocus(index, true);
+    },
+    [setFocus, data]
+  );
+
+  useEffect(() => {
+    reducedRef.current = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!autoplay || reducedRef.current || count < 2) return;
+    const root = rootRef.current;
+    let hovered = false;
+    let focused = false;
+    const stop = () => {
+      if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+      autoTimerRef.current = null;
+    };
+    const start = () => {
+      stop();
+      autoTimerRef.current = window.setInterval(
+        () => {
+          if (!hovered && !focused) navigateBy(1);
+        },
+        Math.max(cfgRef.current.autoplayDelay, 600)
+      );
+    };
+    const onEnter = () => {
+      hovered = true;
+    };
+    const onLeave = () => {
+      hovered = false;
+    };
+    const onFocusIn = () => {
+      focused = true;
+    };
+    const onFocusOut = () => {
+      focused = false;
+    };
+    root?.addEventListener('mouseenter', onEnter);
+    root?.addEventListener('mouseleave', onLeave);
+    root?.addEventListener('focusin', onFocusIn);
+    root?.addEventListener('focusout', onFocusOut);
+    start();
+    return () => {
+      stop();
+      root?.removeEventListener('mouseenter', onEnter);
+      root?.removeEventListener('mouseleave', onLeave);
+      root?.removeEventListener('focusin', onFocusIn);
+      root?.removeEventListener('focusout', onFocusOut);
+    };
+  }, [autoplay, autoplayDelay, count, navigateBy]);
+
+  useEffect(() => {
+    layout(posRef.current);
+  }, [layout, depth, spread, tilt, tiltDirection, visibleCards, falloff, blur, cardWidth, cardHeight, radius, count]);
+
+  useEffect(
+    () => () => {
+      tweenRef.current?.kill();
+      if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
+      if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+    },
+    []
+  );
+
+  const current = data[active] || data[0];
+
+  return (
+    <div className="pg-depth-wrap">
+      <div
+        ref={rootRef}
+        className="pg-depth"
+        // pan-y: horizontal swipes go to the carousel, vertical swipes still scroll the page
+        style={{ perspective: `${perspective}px`, touchAction: 'pan-y' }}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label="Projects"
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onKeyDown={onKeyDown}
+      >
+        <div className="pg-depth-stage" ref={stageRef}>
+          {data.map((item, i) => (
+            <div
+              key={item.id ?? i}
+              className="pg-depth-card"
+              ref={el => (cardRefs.current[i] = el)}
+              style={{ width: cardWidth, height: cardHeight, borderRadius: radius }}
+              aria-roledescription="slide"
+              aria-label={`${i + 1} of ${count}`}
+              aria-hidden={active !== i}
+              onClick={() => onCardClick(i)}
+            >
+              {item.image ? (
+                <img src={item.image} alt={item.alt || ''} draggable={false} />
+              ) : (
+                <span className="pg-depth-empty" />
+              )}
+              <span className="pg-depth-overlay" ref={el => (overlayRefs.current[i] = el)} style={{ background: tint }} />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {current && (
+        <div className="pg-depth-caption" aria-live="polite">
+          <span key={active} className="pg-depth-title">{current.title}</span>
+          <span className="pg-depth-hint">Tap to see detail</span>
+        </div>
+      )}
+
+      {showIndicators && count > 1 && (
+        <div className="pg-depth-dots" role="tablist" aria-label="Slides">
+          {data.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={active === i}
+              aria-label={`Go to slide ${i + 1}`}
+              className={active === i ? 'is-on' : ''}
+              onClick={() => setFocus(i, true)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* Mobile content (no <section> here: the wrapper lives in <Projects>) */
+const MobileCarousel = ({ projects }) => {
+  const navigate = useNavigate();
+  const items = projects.map((p) => ({
+    id: p.id,
+    image: p.images?.[0]?.image_url || p.image_url || '',
+    alt: p.title,
+    title: p.title,
+  }));
+
+  return (
+    <div className="pg-mobile">
+      <header className="pg-header pg-header-slide">
+        <div>
+          <span className="pg-label">Projects</span>
+          <h2 className="pg-title">Featured Work<span>.</span></h2>
+        </div>
+      </header>
+      <DepthCarousel items={items} onSelect={(i) => navigate(`/project/${projects[i].id}`)} />
+    </div>
+  );
+};
+
+/* Desktop content (no <section> here: the wrapper lives in <Projects>) */
+const Gallery = ({ projects }) => {
   const [page, setPage] = useState(0);
   const [active, setActive] = useState(0);
 
@@ -75,7 +518,7 @@ const Projects = ({ projects = [] }) => {
   };
 
   return (
-    <section id="projects" className="pg-section">
+    <>
       <header className="pg-header">
         <div>
           <span className="pg-label">Projects</span>
@@ -92,6 +535,7 @@ const Projects = ({ projects = [] }) => {
             <Panel
               key={project.id}
               project={project}
+              number={start + i + 1}
               active={i === active}
               onActivate={() => setActive(i)}
             />
@@ -106,6 +550,28 @@ const Projects = ({ projects = [] }) => {
           <button type="button" onClick={() => goTo(current + 1)} disabled={current === totalPages - 1}>Next</button>
         </nav>
       )}
+    </>
+  );
+};
+
+const MOBILE = '(max-width: 767px)';
+
+const Projects = ({ projects = [] }) => {
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE).matches);
+  useEffect(() => {
+    const query = window.matchMedia(MOBILE);
+    const update = (e) => setIsMobile(e.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  const showCarousel = isMobile && projects.length > 0;
+
+  // One stable <section id="projects">: only its children change between
+  // desktop and mobile, so the Navbar never loses track of the element.
+  return (
+    <section id="projects" className={`pg-section${showCarousel ? ' pg-section-slide' : ''}`}>
+      {showCarousel ? <MobileCarousel projects={projects} /> : <Gallery projects={projects} />}
     </section>
   );
 };

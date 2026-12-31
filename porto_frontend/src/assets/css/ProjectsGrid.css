@@ -1,31 +1,24 @@
 /* ==========================================================
    Projects — Accordion Gallery
-   Palet: abu-abu (aksen) · #0a0a0a · #f5f4f1 — tema terang & gelap
-   (pola variabel sama dengan Home.css)
-
-   1. Tema & layout & judul
-   2. Panel
-   3. Isi panel (hanya judul + View Details)
+   Accent: gray (same as Experience) — light & dark theme
+   1. Layout & heading
+   2. Panel (base styles)
+   3. Panel content
    4. Pagination
-   5. Laptop / desktop (panel tegak)
+   5. Desktop (vertical panels)
+   6. Mobile: depth carousel
    ========================================================== */
 
-/* ---------- 1. Tema, layout & judul ---------- */
+/* ---------- 1. Layout & heading ---------- */
 
 .pg-section {
-  /* tema terang */
-  --pg-accent: #6b7280;
-  --pg-ink: #0a0a0a;
-  --pg-muted: rgba(10, 10, 10, 0.62);
-  --pg-line: rgba(10, 10, 10, 0.12);
-  --pg-solid: #ffffff;
+  /* light theme */
+  --pg-accent: #6b7280;                  /* accent on the page background (same gray as Experience) */
+  --pg-ink: #0a0a0a;                     /* main text */
+  --pg-muted: #737373;                   /* secondary text */
+  --pg-solid: #ffffff;                   /* buttons / chips */
+  --pg-line: rgba(10, 10, 10, 0.12);     /* thin borders */
   --pg-panel-border: #ffffff;
-  --pg-shadow: rgba(10, 10, 10, 0.12);
-  --pg-shadow-active: rgba(10, 10, 10, 0.28);
-
-  /* di atas foto (gelap di kedua tema) */
-  --pg-bar: #9ca3af;
-  --pg-on-photo-accent: #d1d5db;
 
   width: 100%;
   padding: 3rem 1rem;
@@ -35,16 +28,14 @@
   scroll-margin-top: 5rem;
 }
 
-/* tema gelap */
+/* dark theme: light text, lighter gray accent */
 [data-theme='dark'] .pg-section {
   --pg-accent: #9ca3af;
   --pg-ink: #f5f4f1;
   --pg-muted: rgba(245, 244, 241, 0.62);
-  --pg-line: rgba(255, 255, 255, 0.14);
   --pg-solid: #161618;
+  --pg-line: rgba(255, 255, 255, 0.14);
   --pg-panel-border: rgba(255, 255, 255, 0.14);
-  --pg-shadow: rgba(0, 0, 0, 0.5);
-  --pg-shadow-active: rgba(0, 0, 0, 0.7);
 }
 
 .pg-header {
@@ -81,7 +72,6 @@
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.04em;
-  color: var(--pg-ink);
 }
 
 .pg-title span { color: var(--pg-accent); }
@@ -99,7 +89,7 @@
   color: var(--pg-muted);
 }
 
-/* ---------- 2. Panel (HP: bertumpuk) ---------- */
+/* ---------- 2. Panel (base styles) ---------- */
 
 .pg-gallery {
   display: flex;
@@ -119,7 +109,7 @@
   color: #fff;
   cursor: pointer;
   outline: none;
-  box-shadow: 0 16px 40px var(--pg-shadow);
+  box-shadow: 0 16px 40px rgba(10, 10, 10, 0.12);
   transition: height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.4s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -127,7 +117,7 @@
 .pg-panel.is-active {
   height: 25rem;
   cursor: default;
-  box-shadow: 0 24px 56px var(--pg-shadow-active);
+  box-shadow: 0 24px 56px rgba(10, 10, 10, 0.3);
 }
 
 .pg-panel:focus-visible { box-shadow: 0 0 0 3px var(--pg-accent); }
@@ -157,7 +147,7 @@
   pointer-events: none;
 }
 
-/* garis memanjang di panel yang terbuka */
+/* gray accent line on the open panel (sits on the photo, so a light gray) */
 .pg-panel::after {
   content: '';
   position: absolute;
@@ -165,7 +155,7 @@
   bottom: 0;
   height: 3px;
   width: 100%;
-  background: var(--pg-bar);
+  background: #9ca3af;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.7s cubic-bezier(0.76, 0, 0.24, 1);
@@ -173,9 +163,19 @@
 
 .pg-panel.is-active::after { transform: scaleX(1); }
 
-/* ---------- 3. Isi panel ---------- */
+/* ---------- 3. Panel content ---------- */
 
-/* label saat menutup */
+.pg-num {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 99px;
+  background: #fff;
+  color: #374151;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+/* collapsed label */
 .pg-rest {
   position: absolute;
   inset: 0;
@@ -197,7 +197,7 @@
 
 .pg-panel.is-active .pg-rest { opacity: 0; pointer-events: none; }
 
-/* isi saat terbuka */
+/* expanded content */
 .pg-open {
   position: absolute;
   left: 0;
@@ -220,13 +220,38 @@
   transition: opacity 0.6s 0.25s, transform 0.7s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+.pg-num-open { margin-bottom: 0.7rem; }
+
 .pg-card-title {
-  margin: 0 0 0.85rem;
-  font-size: 1.2rem;
+  margin: 0;
+  font-size: 1.35rem;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.03em;
 }
+
+.pg-desc {
+  display: -webkit-box;
+  margin: 0.55rem 0 0.9rem;
+  overflow: hidden;
+  max-width: 30rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.pg-stack {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  font-size: 0.7rem;
+}
+
+.pg-stack div { display: flex; gap: 0.6rem; }
+.pg-stack dt { color: #d1d5db; font-weight: 700; }
+.pg-stack dd { margin: 0; color: rgba(255, 255, 255, 0.78); }
 
 .pg-more {
   padding: 0.55rem 1.1rem;
@@ -240,7 +265,7 @@
 }
 
 .pg-more:hover,
-.pg-more:focus-visible { background: var(--pg-on-photo-accent); color: #0a0a0a; outline: none; }
+.pg-more:focus-visible { background: #d1d5db; color: #0a0a0a; outline: none; }
 
 /* ---------- 4. Pagination ---------- */
 
@@ -267,9 +292,10 @@
 }
 
 .pg-pagination button:hover:not(:disabled) { border-color: var(--pg-ink); }
+
 .pg-pagination button:disabled { cursor: default; opacity: 0.35; }
 
-/* ---------- 5. Laptop / desktop: panel tegak ---------- */
+/* ---------- 5. Desktop: vertical panels ---------- */
 
 @media (min-width: 768px) {
   .pg-section { padding: 3rem 2.5rem; }
@@ -291,12 +317,12 @@
 
   .pg-panel.is-active { flex-grow: 6; height: auto; }
 
-  /* label vertikal saat menutup */
+  /* vertical label when collapsed */
   .pg-rest {
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
-    padding: 1.4rem 0;
+    padding: 1.2rem 0;
   }
 
   .pg-rest-title {
@@ -306,7 +332,7 @@
     font-size: 0.95rem;
   }
 
-  /* isi tidak ikut mengerut saat panel melebar */
+  /* keep content from shrinking while the panel widens */
   .pg-open {
     left: 0;
     right: auto;
@@ -314,7 +340,8 @@
     padding: 1.8rem;
   }
 
-  .pg-card-title { font-size: 1.4rem; }
+  .pg-card-title { font-size: 1.6rem; }
+  .pg-desc { font-size: 0.85rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -322,4 +349,93 @@
   .pg-bg,
   .pg-open,
   .pg-panel::after { transition: none; }
+}
+
+/* ---------- 6. Mobile: depth carousel ---------- */
+
+.pg-section-slide { padding: 0; }
+
+.pg-mobile {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: 5rem;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.pg-header-slide { width: 100%; margin: 0 0 0.5rem; padding: 0 1.25rem; box-sizing: border-box; }
+.pg-header-slide .pg-title { font-size: 2rem; }
+
+.pg-depth-wrap { display: flex; flex-direction: column; align-items: center; }
+
+.pg-depth {
+  position: relative;
+  width: 100%;
+  height: min(26rem, 56svh);
+  min-height: 20rem;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
+  perspective-origin: 50% 50%;
+}
+.pg-depth:active { cursor: grabbing; }
+
+.pg-depth-stage { position: absolute; inset: 0; transform-style: preserve-3d; }
+
+.pg-depth-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  background: #0b0d12;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.55), 0 8px 20px -10px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  will-change: transform, opacity, filter;
+}
+.pg-depth-card img,
+.pg-depth-empty { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.pg-depth-empty { background: #2a2a2e; }
+.pg-depth-overlay { position: absolute; inset: 0; opacity: 0; mix-blend-mode: multiply; pointer-events: none; }
+
+.pg-depth-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  padding: 0 1.25rem;
+  text-align: center;
+  color: var(--pg-ink);
+}
+.pg-depth-title { font-size: 1.05rem; font-weight: 600; animation: pg-depth-in 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.pg-depth-hint { font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.5; }
+@keyframes pg-depth-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.pg-depth-dots {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.15);
+}
+.pg-depth-dots button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.5);
+  cursor: pointer;
+  transition: width 0.25s, background 0.25s;
+}
+.pg-depth-dots button.is-on { width: 20px; background: var(--pg-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-depth-title { animation: none; }
 }
