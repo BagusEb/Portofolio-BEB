@@ -6,7 +6,7 @@
    3. Panel content
    4. Pagination
    5. Desktop (vertical panels)
-   6. Mobile: depth carousel
+   6. Mobile: depth carousel (scroll-driven, pinned)
    ========================================================== */
 
 /* ---------- 1. Layout & heading ---------- */
@@ -351,32 +351,53 @@
   .pg-panel::after { transition: none; }
 }
 
-/* ---------- 6. Mobile: depth carousel ---------- */
+/* ---------- 6. Mobile: depth carousel (scroll-driven, pinned) ---------- */
 
-.pg-section-slide { padding: 0; }
+/* The section is made tall: one screen plus 60% of a screen per card change.
+   --pg-steps (number of card changes) is set from React.
+   To make the cards move faster or slower while scrolling, change the two "60"s. */
+.pg-section-slide {
+  padding: 0;
+  scroll-margin-top: 0;
+  height: calc(100vh + var(--pg-steps, 0) * 60vh);
+  height: calc(100svh + var(--pg-steps, 0) * 60svh);
+}
 
+/* This block sticks to the screen while the page scrolls through the tall section.
+   NOTE: sticky does not work if a parent element has overflow: hidden / auto / scroll
+   (use overflow-x: clip on parents instead of overflow-x: hidden). */
 .pg-mobile {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100svh;
-  padding-top: 5rem;
+  height: 100vh;
+  height: 100svh;
+  padding: 4.5rem 0 5.25rem; /* top: below the theme button, bottom: above the dock menu */
   box-sizing: border-box;
   overflow: hidden;
 }
 
-.pg-header-slide { width: 100%; margin: 0 0 0.5rem; padding: 0 1.25rem; box-sizing: border-box; }
-.pg-header-slide .pg-title { font-size: 2rem; }
+.pg-header-slide { flex: none; width: 100%; margin: 0 0 0.5rem; padding: 0 1.25rem; box-sizing: border-box; }
+.pg-header-slide .pg-title { font-size: 1.75rem; }
 
-.pg-depth-wrap { display: flex; flex-direction: column; align-items: center; }
+/* the carousel fills all remaining height, cards are scaled to fit it */
+.pg-depth-wrap {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+}
 
 .pg-depth {
   position: relative;
+  flex: 1 1 0;
   width: 100%;
-  height: min(26rem, 56svh);
-  min-height: 20rem;
+  min-height: 12rem;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y; /* horizontal swipes go to the carousel, vertical ones scroll the page */
   user-select: none;
   outline: none;
   perspective-origin: 50% 50%;
@@ -404,6 +425,7 @@
 
 .pg-depth-caption {
   display: flex;
+  flex: none;
   flex-direction: column;
   align-items: center;
   gap: 0.3rem;
@@ -418,8 +440,9 @@
 
 .pg-depth-dots {
   display: flex;
+  flex: none;
   gap: 0.5rem;
-  margin-top: 1.1rem;
+  margin-top: 0.8rem;
   padding: 0.5rem 0.75rem;
   border-radius: 999px;
   background: rgba(128, 128, 128, 0.15);

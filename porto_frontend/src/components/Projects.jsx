@@ -6,11 +6,14 @@ import '../assets/css/ProjectsGrid.css';
 /**
  * Projects
  *  - Desktop (>= 768px): accordion gallery. Vertical panels, the hovered / clicked one expands.
- *  - Mobile  (<  768px): depth carousel (gsap). Swipe to change card, tap the front card for details.
+ *  - Mobile  (<  768px): depth carousel (gsap), driven by page scroll.
+ *      The section is tall and its content is `position: sticky`, so it stays on
+ *      screen while the page scrolls through it. Scroll progress moves the cards
+ *      one by one; after the last card the page continues to the next section.
+ *      Swiping, dots and tapping a card scroll the page to the matching spot.
  *
  * The <section id="projects"> wrapper lives in <Projects> and is always the same
- * element. Swapping between Gallery and the mobile carousel only changes its
- * children, so the Navbar's section tracking never loses the element.
+ * element, so the Navbar's section tracking never loses it.
  */
 
 const PER_PAGE = 5; // panels per page (desktop)
@@ -76,10 +79,13 @@ const Panel = ({ project, number, active, onActivate }) => {
 /* ── Mobile: depth carousel (cards stacked in 3D) ── */
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const DepthCarousel = ({
   items = [],
-  cardWidth = 260,
-  cardHeight = 340,
+  cardWidth = 280, // base size, only the aspect ratio really matters:
+  cardHeight = 380, // the stack is scaled to fit the available area
   radius = 18,
   tint = '#05060a',
   depth = 220,
@@ -95,13 +101,16 @@ const DepthCarousel = ({
   autoplay = false,
   autoplayDelay = 3200,
   loop = true,
-  showControls = false,
+  fitWidth = 0.8, // front card takes at most 80% of the width
+  fitHeight = 0.92, // ...and at most 92% of the available height
+  scrollTrack = null, // ref to the tall section: turns on scroll-driven mode
   showIndicators = true,
   onChange,
   onSelect
 }) => {
   const data = useMemo(() => (Array.isArray(items) ? items : []), [items]);
   const count = data.length;
+  const scrollMode = Boolean(scrollTrack);
 
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -119,7 +128,12 @@ const DepthCarousel = ({
   const dragRef = useRef(null);
   const wheelTimerRef = useRef(null);
   const autoTimerRef = useRef(null);
-  const reducedRef = useRef(false);
+  const reducedRef = useRef(prefersReducedMotion());
+
+  // While the page is scrolling to a card we chose (swipe / dot / tap), the cards
+  // animate on their own and scroll events are ignored until the page settles.
+  const scrollLockRef = useRef(false);
+  const scrollLockTimerRef = useRef(null);
 
   const [active, setActive] = useState(0);
 
@@ -138,6 +152,9 @@ const DepthCarousel = ({
     ease,
     loop,
     cardWidth,
+    cardHeight,
+    fitWidth,
+    fitHeight,
     autoplayDelay
   };
 
@@ -210,7 +227,7 @@ const DepthCarousel = ({
         },
         onComplete: () => {
           const n = cfg.count;
-          if (n > 0) posRef.current = ((posRef.current % n) + n) % n;
+          if (cfg.loop && n > 0) posRef.current = ((posRef.current % n) + n) % n;
           layout(posRef.current);
         }
       });
@@ -238,24 +255,150 @@ const DepthCarousel = ({
     [tweenTo, notify]
   );
 
-  const navigateBy = useCallback(step => setFocus(focusRef.current + step, true), [setFocus]);
+  /* ── Scroll-driven mode ── */
 
+  // Where the tall section is, and how far the page has scrolled through its pinned part
+  const getTrackMetrics = useCallback(() => {
+    const track = scrollTrack?.current;
+    if (!track) return null;
+    const rect = track.getBoundingClientRect();
+    const pinned = track.firstElementChild; // the sticky .pg-mobile
+    const range = Math.max(track.offsetHeight - (pinned ? pinned.offsetHeight : window.innerHeight), 1);
+    return {
+      top: rect.top + window.scrollY,
+      range,
+      progress: clamp(-rect.top / range, 0, 1)
+    };
+  }, [scrollTrack]);
+
+  // Follow the page's scroll position
+  const syncFromScroll = useCallback(
+    immediate => {
+      const m = getTrackMetrics();
+      const n = cfgRef.current.count;
+      if (!m || !n) return;
+      const target = m.progress * (n - 1);
+
+      tweenRef.current?.kill();
+      if (immediate || reducedRef.current) {
+        posRef.current = target;
+        layout(target);
+      } else {
+        // short glide so the cards ease after the finger instead of jittering
+        const proxy = { p: posRef.current };
+        tweenRef.current = gsap.to(proxy, {
+          p: target,
+          duration: 0.35,
+          ease: 'power2.out',
+          onUpdate: () => {
+            posRef.current = proxy.p;
+            layout(proxy.p);
+          }
+        });
+      }
+
+      const idx = Math.round(target);
+      if (idx !== focusRef.current) {
+        focusRef.current = idx;
+        notify(idx);
+      }
+    },
+    [getTrackMetrics, layout, notify]
+  );
+
+  // Scroll the page to the spot where card `rawIndex` is in front
+  const scrollToIndex = useCallback(
+    rawIndex => {
+      const m = getTrackMetrics();
+      const n = cfgRef.current.count;
+      if (!m || !n) return;
+      const idx = clamp(Math.round(rawIndex), 0, n - 1);
+
+      scrollLockRef.current = true;
+      clearTimeout(scrollLockTimerRef.current);
+      scrollLockTimerRef.current = setTimeout(() => {
+        scrollLockRef.current = false;
+      }, 1200);
+
+      tweenTo(idx, true);
+      if (idx !== focusRef.current) {
+        focusRef.current = idx;
+        notify(idx);
+      }
+      window.scrollTo({
+        top: m.top + (n > 1 ? (idx / (n - 1)) * m.range : 0),
+        behavior: reducedRef.current ? 'auto' : 'smooth'
+      });
+    },
+    [getTrackMetrics, tweenTo, notify]
+  );
+
+  // One entry point for swipe, dots, tapping a card and the arrow keys
+  const goToIndex = useCallback(
+    index => (scrollMode ? scrollToIndex(index) : setFocus(index, true)),
+    [scrollMode, scrollToIndex, setFocus]
+  );
+
+  const navigateBy = useCallback(step => goToIndex(focusRef.current + step), [goToIndex]);
+
+  useEffect(() => {
+    if (!scrollMode) return;
+    let raf = 0;
+
+    const onScroll = () => {
+      if (scrollLockRef.current) {
+        // page is still scrolling to the card we picked: release 150 ms after it stops
+        clearTimeout(scrollLockTimerRef.current);
+        scrollLockTimerRef.current = setTimeout(() => {
+          scrollLockRef.current = false;
+        }, 150);
+        return;
+      }
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        syncFromScroll(false);
+      });
+    };
+    // The user takes over the scroll again
+    const unlock = () => {
+      scrollLockRef.current = false;
+    };
+
+    syncFromScroll(true);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('wheel', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('wheel', unlock);
+      if (raf) cancelAnimationFrame(raf);
+      clearTimeout(scrollLockTimerRef.current);
+    };
+  }, [scrollMode, syncFromScroll, count]);
+
+  /* ── Size: scale the stack to fit the area (width AND height) ── */
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const ro = new ResizeObserver(entries => {
-      const w = entries[0].contentRect.width;
+      const { width, height } = entries[0].contentRect;
       const cfg = cfgRef.current;
-      // Scale the whole stack down on narrow screens
-      const needed = cfg.cardWidth + Math.abs(cfg.spread) * 2 + 120;
-      scaleRef.current = clamp(w / needed, 0.4, 1);
+      const byWidth = (width * cfg.fitWidth) / cfg.cardWidth;
+      const byHeight = height > 0 ? (height * cfg.fitHeight) / cfg.cardHeight : byWidth;
+      scaleRef.current = clamp(Math.min(byWidth, byHeight), 0.4, 1.6);
       layout(posRef.current);
     });
     ro.observe(root);
     return () => ro.disconnect();
   }, [layout]);
 
+  /* ── Mouse wheel (only when the carousel is not scroll-driven) ── */
   useEffect(() => {
+    if (scrollMode) return; // here the page scroll drives the cards
     const el = rootRef.current;
     if (!el) return;
     const onWheel = e => {
@@ -277,11 +420,13 @@ const DepthCarousel = ({
       el.removeEventListener('wheel', onWheel);
       if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
     };
-  }, [layout, setFocus]);
+  }, [scrollMode, layout, setFocus]);
 
+  /* ── Horizontal swipe ── */
   const onPointerDown = useCallback(e => {
     const cfg = cfgRef.current;
     if (cfg.count < 2) return;
+    scrollLockRef.current = false;
     tweenRef.current?.kill();
     dragRef.current = {
       x: e.clientX,
@@ -311,7 +456,8 @@ const DepthCarousel = ({
       drag.v = (e.clientX - drag.lastX) / dt;
       drag.lastX = e.clientX;
       drag.lastT = now;
-      posRef.current = drag.startPos - dx / stepPx;
+      const raw = drag.startPos - dx / stepPx;
+      posRef.current = cfg.loop ? raw : clamp(raw, 0, cfg.count - 1);
       layout(posRef.current);
     },
     [layout]
@@ -326,8 +472,18 @@ const DepthCarousel = ({
     const stepPx = Math.max(cfg.cardWidth * 0.55 * scaleRef.current, 40);
     // Add swipe velocity so a quick flick travels further
     const projected = posRef.current - (drag.v * 180) / stepPx;
-    setFocus(Math.round(projected), true);
-  }, [setFocus]);
+    goToIndex(Math.round(projected));
+  }, [goToIndex]);
+
+  // The browser took the gesture (e.g. a vertical page scroll): do not snap anywhere
+  const onPointerCancel = useCallback(() => {
+    if (!scrollMode) {
+      onPointerEnd();
+      return;
+    }
+    dragRef.current = null;
+    syncFromScroll(false);
+  }, [scrollMode, onPointerEnd, syncFromScroll]);
 
   const onKeyDown = useCallback(
     e => {
@@ -346,14 +502,15 @@ const DepthCarousel = ({
     index => {
       if (dragRef.current?.moved) return;
       if (index === focusRef.current) onSelectRef.current?.(index, data[index]);
-      else setFocus(index, true);
+      else goToIndex(index);
     },
-    [setFocus, data]
+    [goToIndex, data]
   );
 
+  /* ── Autoplay (off by default, not used in scroll-driven mode) ── */
   useEffect(() => {
-    reducedRef.current = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!autoplay || reducedRef.current || count < 2) return;
+    reducedRef.current = prefersReducedMotion();
+    if (!autoplay || scrollMode || reducedRef.current || count < 2) return;
     const root = rootRef.current;
     let hovered = false;
     let focused = false;
@@ -394,7 +551,7 @@ const DepthCarousel = ({
       root?.removeEventListener('focusin', onFocusIn);
       root?.removeEventListener('focusout', onFocusOut);
     };
-  }, [autoplay, autoplayDelay, count, navigateBy]);
+  }, [autoplay, autoplayDelay, scrollMode, count, navigateBy]);
 
   useEffect(() => {
     layout(posRef.current);
@@ -405,6 +562,7 @@ const DepthCarousel = ({
       tweenRef.current?.kill();
       if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
       if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+      clearTimeout(scrollLockTimerRef.current);
     },
     []
   );
@@ -416,8 +574,7 @@ const DepthCarousel = ({
       <div
         ref={rootRef}
         className="pg-depth"
-        // pan-y: horizontal swipes go to the carousel, vertical swipes still scroll the page
-        style={{ perspective: `${perspective}px`, touchAction: 'pan-y' }}
+        style={{ perspective: `${perspective}px` }}
         role="group"
         aria-roledescription="carousel"
         aria-label="Projects"
@@ -425,7 +582,7 @@ const DepthCarousel = ({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
+        onPointerCancel={onPointerCancel}
         onKeyDown={onKeyDown}
       >
         <div className="pg-depth-stage" ref={stageRef}>
@@ -454,7 +611,7 @@ const DepthCarousel = ({
       {current && (
         <div className="pg-depth-caption" aria-live="polite">
           <span key={active} className="pg-depth-title">{current.title}</span>
-          <span className="pg-depth-hint">Tap to see detail</span>
+          <span className="pg-depth-hint">{scrollMode ? 'Scroll or swipe · tap to open' : 'Tap to see detail'}</span>
         </div>
       )}
 
@@ -468,7 +625,7 @@ const DepthCarousel = ({
               aria-selected={active === i}
               aria-label={`Go to slide ${i + 1}`}
               className={active === i ? 'is-on' : ''}
-              onClick={() => setFocus(i, true)}
+              onClick={() => goToIndex(i)}
             />
           ))}
         </div>
@@ -478,14 +635,18 @@ const DepthCarousel = ({
 };
 
 /* Mobile content (no <section> here: the wrapper lives in <Projects>) */
-const MobileCarousel = ({ projects }) => {
+const MobileCarousel = ({ projects, trackRef }) => {
   const navigate = useNavigate();
-  const items = projects.map((p) => ({
-    id: p.id,
-    image: p.images?.[0]?.image_url || p.image_url || '',
-    alt: p.title,
-    title: p.title,
-  }));
+  const items = useMemo(
+    () =>
+      projects.map((p) => ({
+        id: p.id,
+        image: p.images?.[0]?.image_url || p.image_url || '',
+        alt: p.title,
+        title: p.title,
+      })),
+    [projects]
+  );
 
   return (
     <div className="pg-mobile">
@@ -495,7 +656,12 @@ const MobileCarousel = ({ projects }) => {
           <h2 className="pg-title">Featured Work<span>.</span></h2>
         </div>
       </header>
-      <DepthCarousel items={items} onSelect={(i) => navigate(`/project/${projects[i].id}`)} />
+      <DepthCarousel
+        items={items}
+        loop={false}
+        scrollTrack={trackRef}
+        onSelect={(i) => navigate(`/project/${projects[i].id}`)}
+      />
     </div>
   );
 };
@@ -558,6 +724,8 @@ const MOBILE = '(max-width: 767px)';
 
 const Projects = ({ projects = [] }) => {
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE).matches);
+  const trackRef = useRef(null);
+
   useEffect(() => {
     const query = window.matchMedia(MOBILE);
     const update = (e) => setIsMobile(e.matches);
@@ -568,10 +736,20 @@ const Projects = ({ projects = [] }) => {
   const showCarousel = isMobile && projects.length > 0;
 
   // One stable <section id="projects">: only its children change between
-  // desktop and mobile, so the Navbar never loses track of the element.
+  // desktop and mobile. On mobile it is tall (CSS uses --pg-steps = number of
+  // card changes) so the page scrolls "through" the pinned carousel.
   return (
-    <section id="projects" className={`pg-section${showCarousel ? ' pg-section-slide' : ''}`}>
-      {showCarousel ? <MobileCarousel projects={projects} /> : <Gallery projects={projects} />}
+    <section
+      id="projects"
+      ref={trackRef}
+      className={`pg-section${showCarousel ? ' pg-section-slide' : ''}`}
+      style={showCarousel ? { '--pg-steps': Math.max(projects.length - 1, 0) } : undefined}
+    >
+      {showCarousel ? (
+        <MobileCarousel projects={projects} trackRef={trackRef} />
+      ) : (
+        <Gallery projects={projects} />
+      )}
     </section>
   );
 };
