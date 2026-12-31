@@ -353,14 +353,15 @@
 
 /* ---------- 6. Mobile: depth carousel (scroll-driven, pinned) ---------- */
 
-/* The section is made tall: one screen plus 60% of a screen per card change.
+/* The section is made tall: one screen plus 40% of a screen per card change.
    --pg-steps (number of card changes) is set from React.
-   To make the cards move faster or slower while scrolling, change the two "60"s. */
+   While it is pinned, swipes move the cards directly (see Projects.jsx); this extra
+   height only gives the page room to stay pinned. */
 .pg-section-slide {
   padding: 0;
   scroll-margin-top: 0;
-  height: calc(100vh + var(--pg-steps, 0) * 60vh);
-  height: calc(100svh + var(--pg-steps, 0) * 60svh);
+  height: calc(100vh + var(--pg-steps, 0) * 40vh);
+  height: calc(100svh + var(--pg-steps, 0) * 40svh);
 }
 
 /* This block sticks to the screen while the page scrolls through the tall section.

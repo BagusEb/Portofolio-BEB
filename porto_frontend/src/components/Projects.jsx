@@ -6,11 +6,12 @@ import '../assets/css/ProjectsGrid.css';
 /**
  * Projects
  *  - Desktop (>= 768px): accordion gallery. Vertical panels, the hovered / clicked one expands.
- *  - Mobile  (<  768px): depth carousel (gsap), driven by page scroll.
+ *  - Mobile  (<  768px): depth carousel (gsap), pinned on screen.
  *      The section is tall and its content is `position: sticky`, so it stays on
- *      screen while the page scrolls through it. Scroll progress moves the cards
- *      one by one; after the last card the page continues to the next section.
- *      Swiping, dots and tapping a card scroll the page to the matching spot.
+ *      screen while the page scrolls through it. While it is pinned, ONE swipe
+ *      moves exactly ONE card (up = next, down = previous). Swiping past the last
+ *      (or first) card hands the scroll back to the page, which moves on to the
+ *      next (or previous) section.
  *
  * The <section id="projects"> wrapper lives in <Projects> and is always the same
  * element, so the Navbar's section tracking never loses it.
@@ -82,6 +83,9 @@ const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Finger travel (px) that counts as one swipe */
+const SWIPE_PX = 24;
+
 const DepthCarousel = ({
   items = [],
   cardWidth = 280, // base size, only the aspect ratio really matters:
@@ -103,7 +107,7 @@ const DepthCarousel = ({
   loop = true,
   fitWidth = 0.8, // front card takes at most 80% of the width
   fitHeight = 0.92, // ...and at most 92% of the available height
-  scrollTrack = null, // ref to the tall section: turns on scroll-driven mode
+  scrollTrack = null, // ref to the tall section: turns on the pinned mode
   showIndicators = true,
   onChange,
   onSelect
@@ -129,6 +133,9 @@ const DepthCarousel = ({
   const wheelTimerRef = useRef(null);
   const autoTimerRef = useRef(null);
   const reducedRef = useRef(prefersReducedMotion());
+
+  // true while the section is stuck to the screen (swipes are handled by us)
+  const pinnedRef = useRef(false);
 
   // While the page is scrolling to a card we chose (swipe / dot / tap), the cards
   // animate on their own and scroll events are ignored until the page settles.
@@ -255,7 +262,7 @@ const DepthCarousel = ({
     [tweenTo, notify]
   );
 
-  /* ── Scroll-driven mode ── */
+  /* ── Pinned mode ── */
 
   // Where the tall section is, and how far the page has scrolled through its pinned part
   const getTrackMetrics = useCallback(() => {
@@ -266,12 +273,13 @@ const DepthCarousel = ({
     const range = Math.max(track.offsetHeight - (pinned ? pinned.offsetHeight : window.innerHeight), 1);
     return {
       top: rect.top + window.scrollY,
+      height: track.offsetHeight,
       range,
       progress: clamp(-rect.top / range, 0, 1)
     };
   }, [scrollTrack]);
 
-  // Follow the page's scroll position
+  // Follow the page's scroll position (entering / leaving the section, or the wheel)
   const syncFromScroll = useCallback(
     immediate => {
       const m = getTrackMetrics();
@@ -284,7 +292,7 @@ const DepthCarousel = ({
         posRef.current = target;
         layout(target);
       } else {
-        // short glide so the cards ease after the finger instead of jittering
+        // short glide so the cards ease after the scroll instead of jittering
         const proxy = { p: posRef.current };
         tweenRef.current = gsap.to(proxy, {
           p: target,
@@ -307,6 +315,7 @@ const DepthCarousel = ({
   );
 
   // Scroll the page to the spot where card `rawIndex` is in front
+  // (the section is pinned, so this scroll is invisible: it only keeps things in sync)
   const scrollToIndex = useCallback(
     rawIndex => {
       const m = getTrackMetrics();
@@ -333,7 +342,7 @@ const DepthCarousel = ({
     [getTrackMetrics, tweenTo, notify]
   );
 
-  // One entry point for swipe, dots, tapping a card and the arrow keys
+  // One entry point for dots, tapping a card, the arrow keys and horizontal swipes
   const goToIndex = useCallback(
     index => (scrollMode ? scrollToIndex(index) : setFocus(index, true)),
     [scrollMode, scrollToIndex, setFocus]
@@ -341,11 +350,46 @@ const DepthCarousel = ({
 
   const navigateBy = useCallback(step => goToIndex(focusRef.current + step), [goToIndex]);
 
+  // One vertical swipe: next / previous card, or hand the scroll back to the page at the ends
+  const stepBySwipe = useCallback(
+    step => {
+      const n = cfgRef.current.count;
+      const next = focusRef.current + step;
+      if (next >= 0 && next <= n - 1) {
+        scrollToIndex(next);
+        return;
+      }
+      const m = getTrackMetrics();
+      if (!m) return;
+      window.scrollTo({
+        // past the last card: top of the next section; before the first: the previous section
+        top: step > 0 ? m.top + m.height : Math.max(m.top - window.innerHeight, 0),
+        behavior: reducedRef.current ? 'auto' : 'smooth'
+      });
+    },
+    [getTrackMetrics, scrollToIndex]
+  );
+
   useEffect(() => {
     if (!scrollMode) return;
     let raf = 0;
 
+    // While pinned, vertical swipes on the carousel are ours (touch-action: none);
+    // otherwise the page scrolls normally.
+    const updatePinned = () => {
+      const track = scrollTrack.current;
+      const root = rootRef.current;
+      const stuck = track?.firstElementChild;
+      if (!track || !root || !stuck) return;
+      const t = track.getBoundingClientRect();
+      const s = stuck.getBoundingClientRect();
+      const pinned = t.top <= 1 && Math.abs(s.top) <= 1;
+      pinnedRef.current = pinned;
+      root.style.touchAction = pinned ? 'none' : '';
+    };
+
     const onScroll = () => {
+      updatePinned();
       if (scrollLockRef.current) {
         // page is still scrolling to the card we picked: release 150 ms after it stops
         clearTimeout(scrollLockTimerRef.current);
@@ -365,6 +409,7 @@ const DepthCarousel = ({
       scrollLockRef.current = false;
     };
 
+    updatePinned();
     syncFromScroll(true);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
@@ -377,8 +422,9 @@ const DepthCarousel = ({
       window.removeEventListener('wheel', unlock);
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(scrollLockTimerRef.current);
+      if (rootRef.current) rootRef.current.style.touchAction = '';
     };
-  }, [scrollMode, syncFromScroll, count]);
+  }, [scrollMode, scrollTrack, syncFromScroll, count]);
 
   /* ── Size: scale the stack to fit the area (width AND height) ── */
   useEffect(() => {
@@ -396,7 +442,7 @@ const DepthCarousel = ({
     return () => ro.disconnect();
   }, [layout]);
 
-  /* ── Mouse wheel (only when the carousel is not scroll-driven) ── */
+  /* ── Mouse wheel (only when the carousel is not in pinned mode) ── */
   useEffect(() => {
     if (scrollMode) return; // here the page scroll drives the cards
     const el = rootRef.current;
@@ -422,7 +468,7 @@ const DepthCarousel = ({
     };
   }, [scrollMode, layout, setFocus]);
 
-  /* ── Horizontal swipe ── */
+  /* ── Swipes: horizontal = drag the stack, vertical (while pinned) = next / previous card ── */
   const onPointerDown = useCallback(e => {
     const cfg = cfgRef.current;
     if (cfg.count < 2) return;
@@ -430,10 +476,13 @@ const DepthCarousel = ({
     tweenRef.current?.kill();
     dragRef.current = {
       x: e.clientX,
+      y: e.clientY,
       startPos: posRef.current,
       lastX: e.clientX,
       lastT: performance.now(),
       v: 0,
+      axis: null, // 'x' | 'y', decided after a few pixels of movement
+      fired: false, // a vertical swipe moves only one card
       moved: false,
       id: e.pointerId
     };
@@ -444,13 +493,26 @@ const DepthCarousel = ({
       const drag = dragRef.current;
       if (!drag) return;
       const cfg = cfgRef.current;
-      const stepPx = Math.max(cfg.cardWidth * 0.55 * scaleRef.current, 40);
       const dx = e.clientX - drag.x;
-      if (!drag.moved && Math.abs(dx) > 4) {
+      const dy = e.clientY - drag.y;
+
+      if (!drag.axis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
         drag.moved = true;
-        rootRef.current?.setPointerCapture(drag.id);
+        rootRef.current?.setPointerCapture(drag.id); // also stops the click on a card after a swipe
       }
-      if (!drag.moved) return;
+
+      if (drag.axis === 'y') {
+        // finger up = next card, finger down = previous card
+        if (pinnedRef.current && !drag.fired && Math.abs(dy) > SWIPE_PX) {
+          drag.fired = true;
+          stepBySwipe(dy < 0 ? 1 : -1);
+        }
+        return;
+      }
+
+      const stepPx = Math.max(cfg.cardWidth * 0.55 * scaleRef.current, 40);
       const now = performance.now();
       const dt = Math.max(now - drag.lastT, 1);
       drag.v = (e.clientX - drag.lastX) / dt;
@@ -460,14 +522,14 @@ const DepthCarousel = ({
       posRef.current = cfg.loop ? raw : clamp(raw, 0, cfg.count - 1);
       layout(posRef.current);
     },
-    [layout]
+    [layout, stepBySwipe]
   );
 
   const onPointerEnd = useCallback(() => {
     const drag = dragRef.current;
     if (!drag) return;
     dragRef.current = null;
-    if (!drag.moved) return;
+    if (!drag.moved || drag.axis !== 'x') return;
     const cfg = cfgRef.current;
     const stepPx = Math.max(cfg.cardWidth * 0.55 * scaleRef.current, 40);
     // Add swipe velocity so a quick flick travels further
@@ -507,7 +569,7 @@ const DepthCarousel = ({
     [goToIndex, data]
   );
 
-  /* ── Autoplay (off by default, not used in scroll-driven mode) ── */
+  /* ── Autoplay (off by default, not used in pinned mode) ── */
   useEffect(() => {
     reducedRef.current = prefersReducedMotion();
     if (!autoplay || scrollMode || reducedRef.current || count < 2) return;
@@ -611,7 +673,7 @@ const DepthCarousel = ({
       {current && (
         <div className="pg-depth-caption" aria-live="polite">
           <span key={active} className="pg-depth-title">{current.title}</span>
-          <span className="pg-depth-hint">{scrollMode ? 'Scroll or swipe · tap to open' : 'Tap to see detail'}</span>
+          <span className="pg-depth-hint">{scrollMode ? 'Swipe · tap to open' : 'Tap to see detail'}</span>
         </div>
       )}
 
@@ -659,6 +721,7 @@ const MobileCarousel = ({ projects, trackRef }) => {
       <DepthCarousel
         items={items}
         loop={false}
+        duration={520}
         scrollTrack={trackRef}
         onSelect={(i) => navigate(`/project/${projects[i].id}`)}
       />
@@ -737,7 +800,7 @@ const Projects = ({ projects = [] }) => {
 
   // One stable <section id="projects">: only its children change between
   // desktop and mobile. On mobile it is tall (CSS uses --pg-steps = number of
-  // card changes) so the page scrolls "through" the pinned carousel.
+  // card changes) so the carousel stays pinned while the page scrolls through it.
   return (
     <section
       id="projects"
